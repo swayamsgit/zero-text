@@ -1,0 +1,13 @@
+# Copy to local.properties (which is git-ignored) and fill in what you have.
+# Nothing here is committed. An empty key just means that provider is unavailable.
+sdk.dir=/path/to/Android/sdk
+
+# Gemini Live: the duplex voice loop and the per-frame vision look. Free tier, no card.
+# https://aistudio.google.com/apikey
+GEMINI_API_KEY=
+
+# Gnani Voice: Hindi speech-to-text and text-to-speech (no Odia).
+GNANI_API_KEY=
+
+# Featherless: second opinion for vision when the first model is unsure.
+FEATHERLESS_API_KEY=

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher label only. Nothing in this app renders text on the live surface. -->
+    <string name="app_name">Zero-Text</string>
+</resources>

@@ -1,0 +1,553 @@
+package com.zerotext.app.session
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Log
+import com.zerotext.app.config.AppConfig
+import com.zerotext.app.metrics.DetectionMetrics
+import com.zerotext.app.metrics.LatencyMeter
+import com.zerotext.app.procedure.CoachEffect
+import com.zerotext.app.procedure.CoachEvent
+import com.zerotext.app.procedure.CoachState
+import com.zerotext.app.procedure.CodeReviewProcedure
+import com.zerotext.app.procedure.FailureMode
+import com.zerotext.app.procedure.ProcedureDefinition
+import com.zerotext.app.procedure.ProcedureStateMachine
+import com.zerotext.app.scene.AnchorRef
+import com.zerotext.app.scene.Annotation
+import com.zerotext.app.scene.AnnotationComposer
+import com.zerotext.app.scene.AnnotationSet
+import com.zerotext.app.scene.SceneGraph
+import com.zerotext.app.scene.SceneGraphParser
+import com.zerotext.app.scene.SceneShape
+import com.zerotext.app.scene.ShapeStyle
+import com.zerotext.app.scene.Vec
+import com.zerotext.app.target.FrameStability
+import com.zerotext.app.target.ScreenTarget
+import com.zerotext.app.target.TargetTracker
+import com.zerotext.app.tracking.Hand
+import com.zerotext.app.tracking.HandFrame
+import com.zerotext.app.tracking.HandTracker
+import com.zerotext.app.tracking.Side
+import com.zerotext.app.voice.LiveFunctionCall
+import com.zerotext.app.voice.VoiceSession
+import com.zerotext.app.vision.FrameBridge
+import com.zerotext.app.vision.LumaSampler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Wires the engine together.
+ *
+ *   camera frame -> HandTracker  -> HandFrame  (optional hand anchors)
+ *                -> LumaSampler  -> FrameStability (is the code still moving?)
+ *                -> FrameBridge  -> VoiceSession -> Gemini Live
+ *
+ *   model tool calls -> ScreenTarget / line defect -> InterruptionPolicy -> question
+ *                                                          |
+ *                                            SceneGraph -> drawn on the photographed screen
+ *
+ * It owns no UI. Everything the screen needs is exposed as a StateFlow.
+ */
+class CoachEngine(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    val procedure: ProcedureDefinition = CodeReviewProcedure()
+) {
+
+    val machine = ProcedureStateMachine(procedure)
+    val metrics = DetectionMetrics()
+    val visionLatency = LatencyMeter(32)
+    val voice: VoiceSession
+
+    private val _hands = MutableStateFlow<HandFrame?>(null)
+    val hands: StateFlow<HandFrame?> = _hands
+
+    private val _target = MutableStateFlow<ScreenTarget?>(null)
+    val target: StateFlow<ScreenTarget?> = _target
+
+    private val _scene = MutableStateFlow<SceneGraph?>(null)
+    val scene: StateFlow<SceneGraph?> = _scene
+
+    private val _annotations = MutableStateFlow<List<Annotation>>(emptyList())
+    val annotations: StateFlow<List<Annotation>> = _annotations
+
+    private val _coach = MutableStateFlow(machine.state())
+    val coach: StateFlow<CoachState> = _coach
+
+    private val _verdict = MutableStateFlow<InterruptionPolicy.Verdict?>(null)
+    val verdict: StateFlow<InterruptionPolicy.Verdict?> = _verdict
+
+    private val _log = MutableStateFlow<List<String>>(emptyList())
+    val log: StateFlow<List<String>> = _log
+
+    private val _visionReports = MutableStateFlow(0)
+    val visionReports: StateFlow<Int> = _visionReports
+
+    private val tracker = HandTracker(
+        context = context,
+        onFrame = { frame -> _hands.value = frame },
+        onError = { message -> appendLog("tracker error: " + message) }
+    )
+    private val frameBridge = FrameBridge(
+        maxEdgePx = AppConfig.VISION_MAX_EDGE_PX,
+        quality = AppConfig.VISION_JPEG_QUALITY,
+        intervalMs = AppConfig.VISION_FRAME_INTERVAL_MS
+    )
+    private val targetTracker = TargetTracker()
+    private val annotationSet = AnnotationSet()
+    private val stability = FrameStability()
+    private val policy = InterruptionPolicy()
+
+    private val started = AtomicBoolean(false)
+    private var tickJob: Job? = null
+    private var annotationJob: Job? = null
+    private var lastReportAt = 0L
+    private var lastFrameSentAt = 0L
+    private var lastSpokeAt = 0L
+    private var sceneExpiresAt = 0L
+    private var defectLine: Int? = null
+    private var lastScreenReportAt = 0L
+    private var lastScreenRequestAt = 0L
+    private var lastReviewRequestAt = 0L
+    private var defectPresent = false
+    @Volatile private var frameWidth = 0
+    @Volatile private var frameHeight = 0
+
+    init {
+        voice = VoiceSession(context, scope, procedure) { call -> onToolCall(call) }
+    }
+
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+        val now = System.currentTimeMillis()
+        stability.reset(now)
+        lastReportAt = now
+        voice.start()
+        val step = procedure.stepAt(0)
+        handleEffects(machine.start())
+        if (step != null) voice.noteStep(step.id, step.successSignal.description)
+        tickJob?.cancel()
+        tickJob = scope.launch { tick() }
+        annotationJob?.cancel()
+        annotationJob = scope.launch {
+            while (scope.isActive) {
+                delay(ANNOTATION_TICK_MS)
+                _annotations.value = annotationSet.tick(System.currentTimeMillis())
+            }
+        }
+        appendLog("session started: " + procedure.displayName)
+    }
+
+    /** Pause when the activity leaves the foreground. The tracker stays open for the next resume. */
+    fun stop() {
+        tickJob?.cancel()
+        tickJob = null
+        annotationJob?.cancel()
+        annotationJob = null
+        voice.stop()
+        started.set(false)
+    }
+
+    /** Tear everything down for good. */
+    fun release() {
+        stop()
+        voice.release()
+        tracker.close()
+    }
+
+    /** One camera frame, already upright. */
+    fun onFrame(bitmap: Bitmap, timestampMs: Long) {
+        frameWidth = bitmap.width
+        frameHeight = bitmap.height
+        tracker.submit(bitmap, timestampMs)
+        val now = System.currentTimeMillis()
+        stability.observe(LumaSampler.sample(bitmap), now)
+        _target.value = targetTracker.current(now)
+        if (voice.isLive) {
+            val jpeg = frameBridge.maybeEncode(bitmap)
+            if (jpeg != null) {
+                lastFrameSentAt = now
+                voice.sendFrame(jpeg)
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- tool calls
+
+    private fun onToolCall(call: LiveFunctionCall) {
+        when (call.name) {
+            "report_screen" -> handleScreen(call)
+            "report_line_defect", "report_step_state" -> handleStepState(call)
+            "draw_diagram" -> handleDiagram(call)
+            else -> {
+                appendLog("unknown tool: " + call.name)
+                voice.answerToolCall(call, "{\"ok\":false,\"error\":\"unknown tool\"}")
+            }
+        }
+    }
+
+    private fun handleScreen(call: LiveFunctionCall) {
+        val args = runCatching { JSONObject(call.argsJson) }.getOrNull()
+        val cornersJson = args?.optJSONArray("corners")
+        if (args == null || cornersJson == null || cornersJson.length() < 4) {
+            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"need four corners\"}")
+            return
+        }
+        val corners = ArrayList<Vec>(4)
+        for (i in 0 until 4) {
+            val point = cornersJson.optJSONObject(i) ?: continue
+            corners += Vec(point.optDouble("x").toFloat(), point.optDouble("y").toFloat())
+        }
+        if (corners.size != 4) {
+            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"need four corners\"}")
+            return
+        }
+        val observation = ScreenTarget(
+            corners = corners,
+            confidence = args.optDouble("confidence", 0.5).toFloat(),
+            codeTop = args.optDouble("code_top", 0.12).toFloat(),
+            codeBottom = args.optDouble("code_bottom", 0.92).toFloat(),
+            lineCount = args.optInt("line_count", 40),
+            imageWidth = frameWidth,
+            imageHeight = frameHeight,
+            observedAtMs = System.currentTimeMillis()
+        )
+        val now = System.currentTimeMillis()
+        lastScreenReportAt = now
+        val blended = targetTracker.observe(observation, now)
+        _target.value = blended
+        appendLog("screen: confidence=" + observation.confidence + " lines=" + observation.lineCount)
+        voice.answerToolCall(call, "{\"ok\":true}")
+    }
+
+    private fun handleStepState(call: LiveFunctionCall) {
+        val args = runCatching { JSONObject(call.argsJson) }.getOrNull()
+        if (args == null) {
+            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"bad args\"}")
+            return
+        }
+        val phase = if (args.has("phase")) args.optString("phase") else args.optString("step_id")
+        val satisfied = args.optBoolean("satisfied", false)
+        val confidence = args.optDouble("confidence", 0.0).toFloat()
+        val lineIndex = if (args.has("line_index")) args.optInt("line_index", -1) else -1
+        val correctedToken = args.optString("corrected_token", "").takeIf { it.isNotBlank() }
+        val relatedLine = if (args.has("related_line_index")) args.optInt("related_line_index", -1) else -1
+        val failures = ArrayList<FailureMode>()
+        val array = if (args.has("defects")) args.optJSONArray("defects") else args.optJSONArray("failures")
+        array?.let {
+            for (i in 0 until it.length()) {
+                FailureMode.byId(it.optString(i))?.let { mode -> failures += mode }
+            }
+        }
+
+        if (lastFrameSentAt > 0L) visionLatency.record(System.currentTimeMillis() - lastFrameSentAt)
+        lastReportAt = System.currentTimeMillis()
+        _visionReports.value = _visionReports.value + 1
+        metrics.observeFailure(phase, failures.isNotEmpty())
+
+        defectPresent = failures.isNotEmpty()
+        defectLine = if (lineIndex >= 0) lineIndex else null
+
+        if (failures.isNotEmpty() && lineIndex >= 0) {
+            composeAnnotations(
+                lineIndex = lineIndex,
+                defectId = failures.first().id,
+                token = correctedToken,
+                relatedLine = if (relatedLine >= 0) relatedLine else null
+            )
+        }
+        appendLog("vision: " + phase + " line=" + lineIndex + " defects=" + failures.map { it.id })
+
+        handleEffects(machine.onEvent(CoachEvent.VisionReport(phase, satisfied, failures, confidence)))
+
+        val current = machine.state()
+        voice.answerToolCall(
+            call,
+            JSONObject()
+                .put("ok", true)
+                .put("current_step", current.stepId)
+                .put("completed", current.completed)
+                .put("spoken", _verdict.value?.shouldSpeak ?: false)
+                .toString()
+        )
+    }
+
+    private fun handleDiagram(call: LiveFunctionCall) {
+        val parsed = SceneGraphParser.parse(call.argsJson, machine.state().stepId)
+        if (parsed.graph == null) {
+            appendLog("diagram rejected: " + parsed.error)
+            voice.answerToolCall(
+                call,
+                "{\"ok\":false,\"error\":\"no drawable shapes\",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
+            )
+            return
+        }
+        showScene(parsed.graph)
+        appendLog("diagram: " + parsed.graph.shapes.size + " shapes, dropped text fields=" + parsed.droppedTextFields)
+        voice.answerToolCall(
+            call,
+            "{\"ok\":true,\"shapes\":" + parsed.graph.shapes.size +
+                ",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
+        )
+    }
+
+    // ---------------------------------------------------------------- effects
+
+    private fun handleEffects(effects: List<CoachEffect>) {
+        for (effect in effects) {
+            when (effect) {
+                is CoachEffect.Ask -> {
+                    // A step change is worth saying even if the code was moving a moment ago.
+                    voice.ask(effect.text)
+                    lastSpokeAt = System.currentTimeMillis()
+                    appendLog("ask [" + effect.kind + "] " + effect.stepId)
+                }
+                is CoachEffect.Warn -> {
+                    val gate = gateSpeech(effect.mode)
+                    if (gate.shouldSpeak) {
+                        voice.ask(effect.text)
+                        lastSpokeAt = System.currentTimeMillis()
+                        appendLog("speak " + effect.mode.id + ": " + gate.reason)
+                        if (!voice.isLive) showScene(localCorrectionScene(effect.mode))
+                    } else {
+                        appendLog("held back " + effect.mode.id + ": " + gate.reason)
+                    }
+                }
+                is CoachEffect.Advanced -> {
+                    val step = procedure.stepById(effect.stepId)
+                    appendLog("advance -> " + effect.stepId)
+                    if (step != null) voice.noteStep(step.id, step.successSignal.description)
+                }
+                is CoachEffect.Completed -> {
+                    appendLog("review complete")
+                    voice.ask("You are through the passes. What would you expect to see when this runs?")
+                    lastSpokeAt = System.currentTimeMillis()
+                }
+            }
+        }
+        _coach.value = machine.state()
+    }
+
+    /** Turns a defect report into annotation marks, in one place, so the language stays consistent. */
+    private fun composeAnnotations(
+        lineIndex: Int,
+        defectId: String,
+        token: String?,
+        relatedLine: Int?
+    ) {
+        val target = _target.value
+        if (target == null || !target.valid) {
+            appendLog("no screen lock, marks held back")
+            return
+        }
+        val now = System.currentTimeMillis()
+        val marks = AnnotationComposer.forDefect(target, lineIndex, defectId, token, relatedLine, now)
+        annotationSet.submit(marks, now)
+        appendLog("marks: " + marks.joinToString(",") { it.kind.name })
+    }
+
+    /** Applies the interruption rule for procedures that watch a screen. */
+    private fun gateSpeech(mode: FailureMode): InterruptionPolicy.Verdict {
+        if (!procedure.requiresScreenTarget) {
+            return InterruptionPolicy.Verdict(InterruptionPolicy.Decision.SPEAK, "procedure has no screen gate")
+        }
+        val now = System.currentTimeMillis()
+        val verdict = policy.evaluate(
+            InterruptionPolicy.Input(
+                nowMs = now,
+                lastCodeChangeAtMs = stability.lastChangeAtMs(),
+                defectPresent = defectPresent,
+                targetPresent = targetTracker.current(now) != null,
+                targetAgeMs = targetTracker.ageMs(now),
+                lastSpokeAtMs = lastSpokeAt,
+                sessionActive = started.get()
+            )
+        )
+        _verdict.value = verdict
+        return verdict
+    }
+
+    // ---------------------------------------------------------------- scene helpers
+
+    private fun showScene(graph: SceneGraph) {
+        _scene.value = graph
+        sceneExpiresAt = System.currentTimeMillis() + graph.ttlMillis
+    }
+
+    /**
+     * The local, model-free correction mark: an underline under the reported line, anchored in
+     * the screen's own coordinates, so it stays on that line as the camera moves. Used by the
+     * fallback path and by the demo trigger.
+     */
+    fun localCorrectionScene(mode: FailureMode, lineIndex: Int? = defectLine): SceneGraph {
+        val accent = if (mode == FailureMode.SYNTAX_SLIP) "#FFB300" else "#FF5252"
+        val line = lineIndex ?: 0
+        val shapes = if (procedure.requiresScreenTarget) {
+            listOf(
+                SceneShape.Stroke(
+                    from = AnchorRef.ScreenPlane(0.06f, lineV(line)),
+                    to = AnchorRef.ScreenPlane(0.92f, lineV(line)),
+                    style = ShapeStyle(accent, 3.5f)
+                )
+            )
+        } else {
+            listOf(
+                SceneShape.Ring(
+                    at = AnchorRef.HandPoint(Side.EITHER, Hand.INDEX_TIP),
+                    radiusDp = 30f,
+                    style = ShapeStyle(accent, 3.5f)
+                ),
+                SceneShape.Arrow(
+                    from = AnchorRef.HandPoint(Side.EITHER, Hand.THUMB_TIP),
+                    to = AnchorRef.HandPoint(Side.EITHER, Hand.INDEX_TIP),
+                    style = ShapeStyle(accent, 3f),
+                    bend = 0.14f
+                )
+            )
+        }
+        return SceneGraph(shapes, AppConfig.SCENE_DEFAULT_TTL_MS, machine.state().stepId)
+    }
+
+    /** Where a code line sits down the screen, using the live target if there is one. */
+    fun lineV(lineIndex: Int): Float {
+        val target = _target.value
+        return if (target != null && target.valid) target.lineV(lineIndex) else 0.5f
+    }
+
+    // ---------------------------------------------------------------- debug / demo hooks
+
+    /**
+     * Drives the whole pipeline without the model: a defect report goes through the state
+     * machine, the correction mark lands on a real line of the photographed screen, and the
+     * question is spoken.
+     */
+    fun demoCorrection() {
+        // With no model in the loop there are no corners, so the demo installs a stand-in screen
+        // covering the middle of the frame. That is what makes the marks visible on a phone with
+        // no key and no laptop in front of it.
+        if (procedure.requiresScreenTarget && _target.value == null) {
+            val width = if (frameWidth > 0) frameWidth else 1080
+            val height = if (frameHeight > 0) frameHeight else 1920
+            targetTracker.observe(
+                ScreenTarget(
+                    corners = listOf(
+                        Vec(0.10f, 0.10f), Vec(0.90f, 0.10f),
+                        Vec(0.90f, 0.90f), Vec(0.10f, 0.90f)
+                    ),
+                    confidence = 0.9f,
+                    codeTop = 0.14f,
+                    codeBottom = 0.86f,
+                    lineCount = 40,
+                    imageWidth = width,
+                    imageHeight = height
+                ),
+                System.currentTimeMillis()
+            )
+            _target.value = targetTracker.current(System.currentTimeMillis())
+            appendLog("demo: stand-in screen installed")
+        }
+        val mode = if (procedure.requiresScreenTarget) FailureMode.LOGIC_ERROR else FailureMode.WRONG_TERMINAL
+        val stepId = machine.state().stepId
+        defectPresent = true
+        defectLine = 12
+        repeat(2) {
+            metrics.observeFailure(stepId, true)
+            handleEffects(machine.onEvent(CoachEvent.VisionReport(stepId, false, listOf(mode), 0.9f)))
+        }
+        showScene(localCorrectionScene(mode, 12))
+        composeAnnotations(
+            lineIndex = 12,
+            defectId = mode.id,
+            token = if (procedure.requiresScreenTarget) "digitValue" else null,
+            relatedLine = if (procedure.requiresScreenTarget) 9 else null
+        )
+        if (_verdict.value?.shouldSpeak != true) {
+            voice.ask(mode.question)
+            lastSpokeAt = System.currentTimeMillis()
+        }
+        appendLog("demo: correction path")
+    }
+
+    fun demoAdvance() {
+        handleEffects(machine.onEvent(CoachEvent.ManualAdvance("debug")))
+    }
+
+    fun demoReset() {
+        handleEffects(machine.onEvent(CoachEvent.Reset))
+        targetTracker.clear()
+        _target.value = null
+        annotationSet.clear()
+        _annotations.value = emptyList()
+        defectPresent = false
+        defectLine = null
+        val step = procedure.stepAt(0)
+        if (step != null) voice.noteStep(step.id, step.successSignal.description)
+    }
+
+    fun labelCurrentFrame(failurePresent: Boolean) {
+        metrics.labelFailure(machine.state().stepId, failurePresent)
+        appendLog("labelled " + machine.state().stepId + " failure=" + failurePresent)
+    }
+
+    fun clearScene() {
+        _scene.value = null
+        sceneExpiresAt = 0L
+    }
+
+    fun appendLog(line: String) {
+        val stamped = "%tH:%<tM:%<tS".format(System.currentTimeMillis()) + "  " + line
+        _log.value = (_log.value + stamped).takeLast(120)
+        Log.d(TAG, line)
+    }
+
+    private suspend fun tick() {
+        while (scope.isActive) {
+            delay(1_000L)
+            if (!started.get()) break
+            val now = System.currentTimeMillis()
+            if (_scene.value != null && now > sceneExpiresAt) {
+                _scene.value = null
+            }
+            _target.value = targetTracker.current(now)
+
+            // Keep the lock alive and keep the model looking. A quiet model is the most likely
+            // reason the overlay freezes, so the app asks rather than waits.
+            if (voice.isLive) {
+                if (now - lastScreenReportAt > SCREEN_REQUEST_MS && now - lastScreenRequestAt > SCREEN_REQUEST_MS) {
+                    lastScreenRequestAt = now
+                    voice.requestScreenReading()
+                    appendLog("asked for a screen reading")
+                }
+                if (now - lastReportAt > REVIEW_REQUEST_MS && now - lastReviewRequestAt > REVIEW_REQUEST_MS) {
+                    lastReviewRequestAt = now
+                    voice.requestReview()
+                    appendLog("asked for a review")
+                }
+            }
+
+            val state = machine.state()
+            val somethingInView = _hands.value?.hasHands == true || _target.value != null
+            if (!state.completed && now - lastReportAt > NUDGE_AFTER_MS && somethingInView) {
+                lastReportAt = now
+                handleEffects(machine.onEvent(CoachEvent.Nudge))
+            }
+            _coach.value = machine.state()
+        }
+    }
+
+    companion object {
+        private const val TAG = "CoachEngine"
+        private const val NUDGE_AFTER_MS = 25_000L
+        private const val ANNOTATION_TICK_MS = 120L
+        private const val SCREEN_REQUEST_MS = 2_500L
+        private const val REVIEW_REQUEST_MS = 6_000L
+    }
+}
