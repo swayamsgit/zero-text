@@ -613,3 +613,22 @@ footer{background:none!important;border-top:1px solid var(--line)!important}
 @media(prefers-reduced-motion:reduce){
   .hx-rings,.hx-arcs,.hx-travel,.hx-mist,.hx-dot,.hero-visual{animation:none!important}
 }
+
+/* ---- v3 fixes ---- */
+.nav-cta{background:transparent!important;color:var(--ink)!important;
+  border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important;
+  transform:none!important;border-radius:0!important;padding:11px 16px!important;
+  letter-spacing:.22em!important}
+.nav-cta:hover{background:var(--ink)!important;color:#000!important;box-shadow:none!important}
+.eyebrow{border:0!important;background:none!important;padding:0!important;
+  border-radius:0!important;color:rgba(255,255,255,.45)!important;letter-spacing:.28em!important}
+.hero h1{background:none!important;-webkit-text-fill-color:currentColor!important;
+  color:var(--ink)!important;font-size:clamp(36px,5.9vw,96px)!important;
+  line-height:.9!important;max-width:12ch!important;margin:0!important}
+.hero{padding-bottom:clamp(40px,6vw,90px)!important}
+.edges .e-bl,.edges .e-br{z-index:56}
+.hero h1{font-size:clamp(34px,5.2vw,86px)!important;max-width:13ch!important}
+.orb-btn{width:44px!important;height:44px!important}
+.orb-core{width:14px!important;height:14px!important}
+.get{color:var(--ink)!important;border-bottom:1px solid rgba(255,255,255,.28)!important}
+.get:hover{border-bottom-color:var(--cy)!important}

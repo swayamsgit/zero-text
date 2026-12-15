@@ -345,8 +345,10 @@
     }
     if(eSec){
       if(cur){
-        var tag=cur.querySelector('.tag,.eyebrow'), n=cur.getAttribute('data-n')||pad(secs.indexOf(cur),2);
-        eSec.textContent=n+' / '+((tag?tag.textContent:cur.id)||cur.id).replace(/\s+/g,' ').trim().toUpperCase();
+        var tag=cur.querySelector('.tag'), n=cur.getAttribute('data-n')||pad(secs.indexOf(cur),2);
+        var names={top:'HERO',shift:'THE SHIFT',teach:'HOW IT TEACHES',labs:'CLASSROOMS & LABS',silicon:'EDGE SILICON',vision:'VISION'};
+        var lab=names[cur.id]||(tag?tag.textContent:cur.id);
+        eSec.textContent=n+' / '+lab.replace(/\s+/g,' ').trim().toUpperCase();
       } else { eSec.textContent='00 / HERO'; }
     }
   }
