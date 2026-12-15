@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" fill="currentColor" role="img" aria-label="Zero-Text">
+  <path fill-rule="evenodd" d="M8 60 C46 12 154 12 192 60 C154 40 46 40 8 60 Z"/>
+  <path fill-rule="evenodd" d="M8 60 C46 108 154 108 192 60 C154 80 46 80 8 60 Z"/>
+  <rect x="87" y="26" width="26" height="68" rx="13"/>
+  <rect x="62" y="40" width="22" height="40" rx="11"/>
+  <rect x="116" y="40" width="22" height="40" rx="11"/>
+</svg>
