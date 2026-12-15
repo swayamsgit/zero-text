@@ -35,8 +35,27 @@ interface ProcedureDefinition {
      */
     val liveSpeechLanguage: String get() = "hi-IN"
 
-    /** Setup prompt for the Gemini Live session. */
+    /**
+     * Setup prompt for the Gemini Live session. It contains [SPEECH_PLACEHOLDER] where the spoken
+     * language rule belongs; the instruction is never allowed to hard-code a language, because the
+     * voice config and the instruction then disagree and the model picks one at random.
+     */
     val systemInstruction: String
+
+    /** The one sentence that tells the model which language to speak, derived from the config. */
+    fun speechInstruction(): String {
+        val name = when {
+            liveSpeechLanguage.startsWith("hi") ->
+                "Hindi and English, the way people actually speak in India: Hindi sentences with English technical words left in English"
+            liveSpeechLanguage.startsWith("en") -> "English"
+            else -> liveSpeechLanguage
+        }
+        return "One question at a time, under twenty words, spoken in " + name + "."
+    }
+
+    /** The instruction with the language rule filled in. This is what the socket receives. */
+    fun resolvedSystemInstruction(): String =
+        systemInstruction.replace(SPEECH_PLACEHOLDER, speechInstruction())
 
     /** Function declarations the model may call, as a JSON array string. */
     val toolDeclarationsJson: String
@@ -48,6 +67,10 @@ interface ProcedureDefinition {
     val requiresScreenTarget: Boolean get() = false
 
     val totalSteps: Int get() = steps.size
+
+    companion object {
+        const val SPEECH_PLACEHOLDER = "{{SPEECH}}"
+    }
 
     fun stepAt(index: Int): ProcedureStep? = steps.getOrNull(index)
 

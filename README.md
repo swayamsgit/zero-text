@@ -66,6 +66,22 @@ The split is structural. `DebugSurface` has two implementations, one per source 
 screen because the code that would open it was never compiled. Release is signed with the debug
 key so it installs without keystore setup; replace that signing config before shipping anywhere.
 
+## The first five minutes, in order
+
+1. Clone, open in Android Studio, press Run. It asks for camera and microphone. Grant both. (If you
+   refuse, the pulsing cue on screen is a button: tap it and the app's settings page opens.)
+2. You get the camera preview, the ink orb at the bottom, and nothing else. No words, by design.
+3. **About two seconds in, on a phone with no key, it shows you the language once:** a patch on a
+   line with the corrected token inside it, a pointer from the nearest edge, a rule under the
+   statement, a bracket in the gutter, a connector between two lines, and one question spoken out
+   loud. That is the product in ten seconds, without a README and without a key.
+4. Point it at your editor. With a key, brackets no longer matter: the marks come from the model,
+   placed on your own lines. Without a key, double tap anywhere repeats the demo.
+5. To add a key without rebuilding: long press the preview, paste it, press Save, reopen the app.
+6. What you should hear with a key: a real voice, Hindi and English mixed. Without one: two tones,
+   then the phone's voice. If you hear the two tones, the live session is not up, and the debug
+   screen says why.
+
 ## What happens on screen
 
 Nothing but the camera feed, a set of corner brackets, one small orb, and diagrams.
@@ -100,6 +116,15 @@ parser counts it and drops it.
 **Telling the offline voice apart:** whenever the live session is not up, a two-tone cue plays
 before each question. That is deliberate: the fallback should be unmistakable in the first second,
 not something you mistake for a bad connection to the good voice.
+
+**First run, no key, no reading:** the first time the app opens on a phone with no key, it shows the
+annotation language by itself about two seconds after the preview appears: a stand-in screen, a patch,
+a pointer, a rule, a bracket, a connector, and one question spoken out loud. Once per install. That is
+what a person who clones this actually sees first.
+
+**Dropping a key in without a rebuild:** open the debug screen (long press), paste the key into the
+field, press Save. It is stored on the phone, never in the repository, and it takes effect the next
+time the screen opens. Clear it with the same screen.
 
 **Showing the language without a key:** double-tap anywhere on the preview. That runs the scripted
 correction (a stand-in screen, a patch on a line, a pointer, a rule, a bracket, a connector, and the

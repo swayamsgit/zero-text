@@ -1,5 +1,8 @@
 package com.zerotext.app.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -21,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.zerotext.app.BuildConfig
@@ -90,7 +94,27 @@ fun LiveScreen(
         )
 
         if (!permissionsGranted) {
-            PermissionCue(modifier = Modifier.align(Alignment.Center))
+            // No words to explain, so the cue itself is the way out: tap it and the app's settings
+            // page opens, where camera and microphone can be granted by hand.
+            val context = LocalContext.current
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(160.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null)
+                                )
+                                runCatching { context.startActivity(intent) }
+                            }
+                        )
+                    }
+            ) {
+                PermissionCue(modifier = Modifier.fillMaxSize())
+            }
         }
 
         // Invisible demo affordance, in both builds: a double tap runs the scripted correction so

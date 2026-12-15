@@ -126,6 +126,32 @@ class SceneGraphParserTest {
     }
 
     @Test
+    fun `a stroke shape carrying a single u v point degrades to a short underline`() {
+        val result = SceneGraphParser.parse(
+            """{"shapes":[{"kind":"stroke","color":"#FF0000","u":0.5,"v":0.5}]}"""
+        )
+        assertEquals(0, result.droppedShapes)
+        val stroke = result.graph!!.shapes.first() as SceneShape.Stroke
+        val from = stroke.from as AnchorRef.ScreenPlane
+        val to = stroke.to as AnchorRef.ScreenPlane
+        assertEquals(0.5f, from.u, 0.0001f)
+        assertEquals(0.5f, from.v, 0.0001f)
+        assertEquals(0.68f, to.u, 0.0001f)
+        assertEquals(0.5f, to.v, 0.0001f)
+    }
+
+    @Test
+    fun `a ring with one point and no radius still lands where the model meant`() {
+        val result = SceneGraphParser.parse(
+            """{"shapes":[{"kind":"ring","u":0.31,"v":0.62}]}"""
+        )
+        val ring = result.graph!!.shapes.first() as SceneShape.Ring
+        val at = ring.at as AnchorRef.ScreenPlane
+        assertEquals(0.31f, at.u, 0.0001f)
+        assertEquals(0.62f, at.v, 0.0001f)
+    }
+
+    @Test
     fun `garbage input is reported, not thrown`() {
         val result = SceneGraphParser.parse("not json at all")
         assertNull(result.graph)

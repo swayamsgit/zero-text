@@ -1,5 +1,8 @@
 name: build
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -20,7 +23,32 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug
+      - name: Assemble the demo (release) build
+        run: ./gradlew --no-daemon assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease
       - uses: actions/upload-artifact@v4
         with:
           name: zero-text-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish the debug APK as a release asset
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ls -l "$APK"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/apk.sha256"
+          gh release view apk-latest >/dev/null 2>&1 || \
+            gh release create apk-latest --title "Zero-Text · the phone build" \
+              --notes "The debug build, for installing on a phone. No API keys are compiled into it: the app falls back to the on-device voice and asks for a key in settings."
+          gh release upload apk-latest "$APK" --clobber
+          gh release upload apk-latest "$RUNNER_TEMP/apk.sha256" --clobber
+          {
+            echo "### The APK"
+            echo ""
+            echo "https://github.com/${{ github.repository }}/releases/download/apk-latest/app-debug.apk"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/apk.sha256"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

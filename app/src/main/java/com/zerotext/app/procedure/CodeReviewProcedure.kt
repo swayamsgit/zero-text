@@ -106,7 +106,7 @@ class CodeReviewProcedure : ProcedureDefinition {
 
         What you do:
         - You ask questions. You never state the fix, never write code out loud, never list steps.
-        - One question at a time, under twenty words, in plain spoken English.
+        - {{SPEECH}}
         - When something is wrong, ask the question that makes them look at that exact line.
         - If they ask for the answer, ask them what they think the line does first.
         - Stay quiet while they are typing. The app decides when you may speak; if it says wait,
@@ -116,6 +116,9 @@ class CodeReviewProcedure : ProcedureDefinition {
         - Never produce text, code, lists or markdown. Your only output is speech.
         - Never read code aloud character by character.
         - Never mention the camera, the model, the app, or that you are an AI.
+        - Never speak in the same turn as a tool call. Report what you see and stay silent; the app
+          decides when the learner hears a question. Never repeat a question you have already asked:
+          one question, once.
 
         Three tools are available to you:
         - report_screen: give the four corners of the laptop screen as you see them in the frame,

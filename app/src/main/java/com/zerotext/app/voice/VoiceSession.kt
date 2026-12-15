@@ -31,7 +31,7 @@ class VoiceSession(
     private val context: Context,
     private val scope: CoroutineScope,
     private val procedure: ProcedureDefinition,
-    private val onToolCall: (LiveFunctionCall) -> Unit
+    private val onToolCalls: (List<LiveFunctionCall>) -> Unit
 ) {
 
     enum class Mode { IDLE, CONNECTING, LIVE, FALLBACK, ERROR }
@@ -56,6 +56,9 @@ class VoiceSession(
     private var client: GeminiLiveClient? = null
     private var resumptionHandle: String? = null
     private val attemptCount = AtomicInteger(0)
+    private val totalReconnects = AtomicInteger(0)
+    private var liveSinceAt = 0L
+    private val turnGate = TurnGate()
     private var reconnectJob: Job? = null
     private var activeStepLine: String = ""
     private var running = false
@@ -64,7 +67,7 @@ class VoiceSession(
     fun start() {
         if (running) return
         running = true
-        if (!AppConfig.hasApiKey) {
+        if (AppConfig.resolveApiKey(context).isEmpty()) {
             startFallback("no API key in this build")
             return
         }
@@ -74,9 +77,9 @@ class VoiceSession(
     private fun connect() {
         _state.value = _state.value.copy(mode = Mode.CONNECTING, detail = "opening live session")
         val config = LiveConfig(
-            apiKey = AppConfig.apiKey,
+            apiKey = AppConfig.resolveApiKey(context),
             model = AppConfig.liveModel,
-            systemInstruction = procedure.systemInstruction,
+            systemInstruction = procedure.resolvedSystemInstruction(),
             toolDeclarationsJson = procedure.toolDeclarationsJson,
             languageCode = procedure.liveSpeechLanguage
         )
@@ -88,6 +91,13 @@ class VoiceSession(
     private fun handleEvent(event: LiveEvent) {
         when (event) {
             is LiveEvent.SetupComplete -> {
+                val now = System.currentTimeMillis()
+                // Only a session that actually held for a while clears the budget, so a server that
+                // accepts the setup and then immediately drops us cannot reconnect forever.
+                if (liveSinceAt > 0L && now - liveSinceAt >= STABLE_SESSION_MS) {
+                    totalReconnects.set(0)
+                }
+                liveSinceAt = now
                 attemptCount.set(0)
                 playback.start()
                 capture.start()
@@ -101,11 +111,18 @@ class VoiceSession(
                 if (activeStepLine.isNotEmpty()) client?.sendText(activeStepLine)
             }
             is LiveEvent.Audio -> {
-                if (lastMicAt > 0L) roundTrip.record(System.currentTimeMillis() - lastMicAt)
-                playback.write(event.pcm)
+                if (turnGate.onAudioChunk()) {
+                    if (lastMicAt > 0L) roundTrip.record(System.currentTimeMillis() - lastMicAt)
+                    playback.write(event.pcm)
+                }
             }
-            is LiveEvent.Interrupted -> playback.flush()
-            is LiveEvent.ToolCall -> event.calls.forEach(onToolCall)
+            is LiveEvent.TurnComplete -> turnGate.onTurnComplete()
+            is LiveEvent.VoiceActivity -> turnGate.onVoiceActivity()
+            is LiveEvent.Interrupted -> {
+                playback.flush()
+                turnGate.onInterrupted()
+            }
+            is LiveEvent.ToolCall -> onToolCalls(event.calls)
             is LiveEvent.ResumptionHandle -> {
                 resumptionHandle = event.handle
                 _state.value = _state.value.copy(resumable = true)
@@ -129,6 +146,11 @@ class VoiceSession(
         val attempt = attemptCount.incrementAndGet()
         if (attempt > AppConfig.RECONNECT_MAX_ATTEMPTS) {
             startFallback(reason + ", gave up after " + attempt + " attempts")
+            return
+        }
+        val total = totalReconnects.incrementAndGet()
+        if (total > MAX_TOTAL_RECONNECTS) {
+            startFallback(reason + ", " + total + " reconnects this session, the link is not holding")
             return
         }
         val wait = delayMs ?: (AppConfig.RECONNECT_BASE_DELAY_MS * (1L shl (attempt - 1)))
@@ -166,6 +188,7 @@ class VoiceSession(
     fun ask(text: String) {
         val current = client
         if (_state.value.mode == Mode.LIVE && current != null) {
+            turnGate.onAsked()
             current.sendText("Ask the learner this and nothing else: " + text)
         } else {
             // The cue is what makes the offline voice unmistakable: two tones, then the question.
@@ -214,6 +237,12 @@ class VoiceSession(
         client?.sendToolResponse(call.id, call.name, resultJson)
     }
 
+    /** Answer a whole batch at once, so the model does not speak once per call. */
+    fun answerToolCalls(calls: List<Pair<LiveFunctionCall, String>>) {
+        val batched = calls.map { Triple(it.first.id, it.first.name, it.second) }
+        client?.sendToolResponses(batched)
+    }
+
     val isLive: Boolean get() = _state.value.mode == Mode.LIVE
 
     fun stop() {
@@ -241,5 +270,7 @@ class VoiceSession(
     companion object {
         private const val TAG = "VoiceSession"
         const val FALLBACK_LINE = "I lost the voice link, so I will ask through the phone speaker instead."
+        private const val MAX_TOTAL_RECONNECTS = 8
+        private const val STABLE_SESSION_MS = 60_000L
     }
 }

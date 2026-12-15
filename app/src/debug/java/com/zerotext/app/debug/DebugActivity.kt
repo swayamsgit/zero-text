@@ -15,17 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zerotext.app.EngineLocator
+import com.zerotext.app.config.AppConfig
 import com.zerotext.app.tracking.LandmarkChecks
 
 /**
@@ -96,6 +102,8 @@ private fun DebugBody() {
     )
 
     Spacer(Modifier.height(12.dp))
+    KeyRow()
+    Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { engine.demoCorrection() }) { Text("Demo correction") }
         Button(onClick = { engine.demoAdvance() }) { Text("Advance") }
@@ -113,6 +121,48 @@ private fun DebugBody() {
     Text("LOG", color = Color(0xFF00E5FF), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
     log.asReversed().forEach { entry ->
         Text(entry, color = Color(0xFFB9C4CC), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+    }
+}
+
+/**
+ * Paste a Gemini key at runtime: no rebuild, no file editing, and the key never reaches the repo.
+ * Debug builds only, because this is a development affordance.
+ */
+@Composable
+private fun KeyRow() {
+    val context = LocalContext.current
+    var draft by remember { mutableStateOf("") }
+    val effective = AppConfig.resolveApiKey(context)
+    val source = when {
+        effective.isEmpty() -> "none"
+        effective == AppConfig.apiKey -> "from build (local.properties)"
+        else -> "set at runtime"
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Line("API KEY", source)
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            label = { Text("paste Gemini key") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                if (draft.isNotBlank()) {
+                    AppConfig.storeRuntimeApiKey(context, draft)
+                    draft = ""
+                }
+            }) { Text("Save key") }
+            Button(onClick = { AppConfig.clearRuntimeApiKey(context) }) { Text("Clear key") }
+            Button(onClick = { AppConfig.resetIntroDemo(context) }) { Text("Reset first run") }
+        }
+        Text(
+            "Saving a key takes effect on the next screen open, not this one.",
+            color = Color(0xFF6B7B85),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp
+        )
     }
 }
 

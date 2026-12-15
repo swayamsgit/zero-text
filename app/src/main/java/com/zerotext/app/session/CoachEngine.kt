@@ -91,11 +91,18 @@ class CoachEngine(
     private val _visionReports = MutableStateFlow(0)
     val visionReports: StateFlow<Int> = _visionReports
 
-    private val tracker = HandTracker(
-        context = context,
-        onFrame = { frame -> _hands.value = frame },
-        onError = { message -> appendLog("tracker error: " + message) }
-    )
+    /**
+     * Hand tracking is optional: the coding vertical anchors to a screen, not to hands. If MediaPipe
+     * cannot start on this phone, the app still opens, still talks, still draws. A tracker that
+     * cannot load must never be the reason nothing runs.
+     */
+    private val tracker: HandTracker? = runCatching {
+        HandTracker(
+            context = context,
+            onFrame = { frame -> _hands.value = frame },
+            onError = { message -> appendLog("tracker error: " + message) }
+        )
+    }.onFailure { appendLog("hand tracking unavailable: " + it.message) }.getOrNull()
     private val frameBridge = FrameBridge(
         maxEdgePx = AppConfig.VISION_MAX_EDGE_PX,
         quality = AppConfig.VISION_JPEG_QUALITY,
@@ -118,12 +125,14 @@ class CoachEngine(
     private var lastScreenRequestAt = 0L
     private var lastReviewRequestAt = 0L
     private var defectPresent = false
+    private val pendingToolResults = ArrayList<Pair<LiveFunctionCall, String>>(4)
+    private var toolFlushJob: Job? = null
     @Volatile private var meanLuma = 0.3f
     @Volatile private var frameWidth = 0
     @Volatile private var frameHeight = 0
 
     init {
-        voice = VoiceSession(context, scope, procedure) { call -> onToolCall(call) }
+        voice = VoiceSession(context, scope, procedure) { calls -> onToolCalls(calls) }
     }
 
     fun start() {
@@ -145,6 +154,20 @@ class CoachEngine(
             }
         }
         appendLog("session started: " + procedure.displayName)
+
+        // A person who clones this and runs it with no key should still see what the product is
+        // within ten seconds, without reading anything. Once per install: the scripted correction
+        // runs by itself a moment after the preview comes up.
+        if (AppConfig.resolveApiKey(context).isEmpty() && !AppConfig.hasSeenIntroDemo(context)) {
+            scope.launch {
+                delay(INTRO_DELAY_MS)
+                if (started.get() && _annotations.value.isEmpty()) {
+                    AppConfig.markIntroDemoSeen(context)
+                    demoCorrection()
+                    appendLog("first run: showed the annotation language once")
+                }
+            }
+        }
     }
 
     /** Pause when the activity leaves the foreground. The tracker stays open for the next resume. */
@@ -161,14 +184,14 @@ class CoachEngine(
     fun release() {
         stop()
         voice.release()
-        tracker.close()
+        runCatching { tracker?.close() }
     }
 
     /** One camera frame, already upright. */
     fun onFrame(bitmap: Bitmap, timestampMs: Long) {
         frameWidth = bitmap.width
         frameHeight = bitmap.height
-        tracker.submit(bitmap, timestampMs)
+        tracker?.submit(bitmap, timestampMs)
         val now = System.currentTimeMillis()
         val luma = LumaSampler.sample(bitmap)
         stability.observe(luma, now)
@@ -187,34 +210,60 @@ class CoachEngine(
 
     // ---------------------------------------------------------------- tool calls
 
-    private fun onToolCall(call: LiveFunctionCall) {
-        when (call.name) {
-            "report_screen" -> handleScreen(call)
-            "report_line_defect", "report_step_state" -> handleStepState(call)
-            "draw_diagram" -> handleDiagram(call)
-            else -> {
-                appendLog("unknown tool: " + call.name)
-                voice.answerToolCall(call, "{\"ok\":false,\"error\":\"unknown tool\"}")
+    /**
+     * The model asks for tools in bursts: three calls can arrive as three separate toolCall
+     * messages a few tens of milliseconds apart, and answering each one as it lands makes the
+     * model speak once per answer, so the learner hears the same question three times.
+     *
+     * Results are held for a short quiet gap and then answered in a single frame, so one burst
+     * produces one spoken turn. A call that genuinely waits on the previous result is still
+     * answered on its own, because the gap before it is longer than the window.
+     */
+    private fun onToolCalls(calls: List<LiveFunctionCall>) {
+        val results = ArrayList<Pair<LiveFunctionCall, String>>(calls.size)
+        for (call in calls) {
+            val result = when (call.name) {
+                "report_screen" -> handleScreen(call)
+                "report_line_defect", "report_step_state" -> handleStepState(call)
+                "draw_diagram" -> handleDiagram(call)
+                else -> {
+                    appendLog("unknown tool: " + call.name)
+                    "{\"ok\":false,\"error\":\"unknown tool\"}"
+                }
             }
+            results += call to result
+        }
+        synchronized(pendingToolResults) { pendingToolResults += results }
+        toolFlushJob?.cancel()
+        toolFlushJob = scope.launch {
+            delay(TOOL_BATCH_QUIET_MS)
+            flushToolResults()
         }
     }
 
-    private fun handleScreen(call: LiveFunctionCall) {
+    private fun flushToolResults() {
+        val batch: List<Pair<LiveFunctionCall, String>>
+        synchronized(pendingToolResults) {
+            if (pendingToolResults.isEmpty()) return
+            batch = ArrayList(pendingToolResults)
+            pendingToolResults.clear()
+        }
+        voice.answerToolCalls(batch)
+        appendLog("answered " + batch.size + " tool call(s) in one frame")
+    }
+
+    private fun handleScreen(call: LiveFunctionCall): String {
         val args = runCatching { JSONObject(call.argsJson) }.getOrNull()
         val cornersJson = args?.optJSONArray("corners")
         if (args == null || cornersJson == null || cornersJson.length() < 4) {
-            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"need four corners\"}")
-            return
+            return "{\"ok\":false,\"error\":\"need four corners\"}"
         }
         val corners = ArrayList<Vec>(4)
         for (i in 0 until 4) {
             val point = cornersJson.optJSONObject(i) ?: continue
             corners += Vec(point.optDouble("x").toFloat(), point.optDouble("y").toFloat())
         }
-        if (corners.size != 4) {
-            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"need four corners\"}")
-            return
-        }
+        if (corners.size != 4) return "{\"ok\":false,\"error\":\"need four corners\"}"
         val observation = ScreenTarget(
             corners = corners,
             confidence = args.optDouble("confidence", 0.5).toFloat(),
@@ -231,15 +280,12 @@ class CoachEngine(
         val blended = targetTracker.observe(observation, now)
         _target.value = blended
         appendLog("screen: confidence=" + observation.confidence + " lines=" + observation.lineCount)
-        voice.answerToolCall(call, "{\"ok\":true}")
+        return "{\"ok\":true}"
     }
 
-    private fun handleStepState(call: LiveFunctionCall) {
+    private fun handleStepState(call: LiveFunctionCall): String {
         val args = runCatching { JSONObject(call.argsJson) }.getOrNull()
-        if (args == null) {
-            voice.answerToolCall(call, "{\"ok\":false,\"error\":\"bad args\"}")
-            return
-        }
+            ?: return "{\"ok\":false,\"error\":\"bad args\"}"
         val phase = if (args.has("phase")) args.optString("phase") else args.optString("step_id")
         val satisfied = args.optBoolean("satisfied", false)
         val confidence = args.optDouble("confidence", 0.0).toFloat()
@@ -253,6 +299,19 @@ class CoachEngine(
             for (i in 0 until it.length()) {
                 FailureMode.byId(it.optString(i))?.let { mode -> failures += mode }
             }
+        }
+
+        // A model that names its own pass is still telling us something true about the code. Defects
+        // are re-attributed to the pass we are actually on; a "satisfied" claim is not, because that
+        // is what would let a late report advance the wrong pass.
+        val currentPhase = machine.state().stepId
+        val effectivePhase = when {
+            phase == currentPhase -> phase
+            procedure.stepById(phase) != null && failures.isNotEmpty() -> {
+                appendLog("phase mismatch: model said " + phase + ", counting it against " + currentPhase)
+                currentPhase
+            }
+            else -> phase
         }
 
         if (lastFrameSentAt > 0L) visionLatency.record(System.currentTimeMillis() - lastFrameSentAt)
@@ -279,37 +338,27 @@ class CoachEngine(
         }
         appendLog("vision: " + phase + " line=" + lineIndex + " defects=" + failures.map { it.id })
 
-        handleEffects(machine.onEvent(CoachEvent.VisionReport(phase, satisfied, failures, confidence)))
+        handleEffects(machine.onEvent(CoachEvent.VisionReport(effectivePhase, satisfied, failures, confidence)))
 
         val current = machine.state()
-        voice.answerToolCall(
-            call,
-            JSONObject()
-                .put("ok", true)
-                .put("current_step", current.stepId)
-                .put("completed", current.completed)
-                .put("spoken", _verdict.value?.shouldSpeak ?: false)
-                .toString()
-        )
+        return JSONObject()
+            .put("ok", true)
+            .put("current_step", current.stepId)
+            .put("completed", current.completed)
+            .put("spoken", _verdict.value?.shouldSpeak ?: false)
+            .toString()
     }
 
-    private fun handleDiagram(call: LiveFunctionCall) {
+    private fun handleDiagram(call: LiveFunctionCall): String {
         val parsed = SceneGraphParser.parse(call.argsJson, machine.state().stepId)
         if (parsed.graph == null) {
             appendLog("diagram rejected: " + parsed.error)
-            voice.answerToolCall(
-                call,
-                "{\"ok\":false,\"error\":\"no drawable shapes\",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
-            )
-            return
+            return "{\"ok\":false,\"error\":\"no drawable shapes\",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
         }
         showScene(parsed.graph)
         appendLog("diagram: " + parsed.graph.shapes.size + " shapes, dropped text fields=" + parsed.droppedTextFields)
-        voice.answerToolCall(
-            call,
-            "{\"ok\":true,\"shapes\":" + parsed.graph.shapes.size +
-                ",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
-        )
+        return "{\"ok\":true,\"shapes\":" + parsed.graph.shapes.size +
+            ",\"dropped_text_fields\":" + parsed.droppedTextFields + "}"
     }
 
     // ---------------------------------------------------------------- effects
@@ -565,5 +614,8 @@ class CoachEngine(
         private const val SCREEN_REQUEST_MS = 2_500L
         private const val REVIEW_REQUEST_MS = 6_000L
         private const val MIN_DEFECT_CONFIDENCE = 0.45f
+        /** How long to wait for more calls before answering a burst, so one burst is one reply. */
+        private const val TOOL_BATCH_QUIET_MS = 320L
+        private const val INTRO_DELAY_MS = 2_500L
     }
 }

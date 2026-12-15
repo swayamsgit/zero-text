@@ -1,8 +1,8 @@
 package com.zerotext.app.voice
 
-import android.util.Base64
 import android.util.Log
 import okhttp3.OkHttpClient
+import okio.ByteString
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -33,6 +33,8 @@ sealed interface LiveEvent {
     data class Closed(val code: Int, val reason: String) : LiveEvent
     data class Failed(val message: String) : LiveEvent
     data class Usage(val promptTokens: Int, val responseTokens: Int) : LiveEvent
+    data object TurnComplete : LiveEvent
+    data object VoiceActivity : LiveEvent
 }
 
 /**
@@ -78,6 +80,14 @@ class GeminiLiveClient(private val config: LiveConfig) {
                 handleServerMessage(text, onEvent)
             }
 
+            /**
+             * The Live API sends its JSON in binary WebSocket frames, not text frames. Without this
+             * override the session opens, the setup is accepted, and then nothing is ever heard.
+             */
+            override fun onMessage(ws: WebSocket, bytes: ByteString) {
+                handleServerMessage(bytes.utf8(), onEvent)
+            }
+
             override fun onClosing(ws: WebSocket, code: Int, reason: String) {
                 ws.close(1000, null)
                 ready = false
@@ -100,56 +110,29 @@ class GeminiLiveClient(private val config: LiveConfig) {
 
     fun sendAudio(pcm16: ByteArray) {
         if (!ready) return
-        val encoded = Base64.encodeToString(pcm16, Base64.NO_WRAP)
-        val chunk = JSONObject()
-            .put("mimeType", "audio/pcm;rate=16000")
-            .put("data", encoded)
-        val message = JSONObject().put(
-            "realtimeInput",
-            JSONObject().put("mediaChunks", JSONArray().put(chunk))
-        )
-        webSocket?.send(message.toString())
+        webSocket?.send(LiveProtocol.audioChunk(pcm16))
     }
 
     fun sendFrameJpeg(jpeg: ByteArray) {
         if (!ready) return
-        val encoded = Base64.encodeToString(jpeg, Base64.NO_WRAP)
-        val chunk = JSONObject()
-            .put("mimeType", "image/jpeg")
-            .put("data", encoded)
-        val message = JSONObject().put(
-            "realtimeInput",
-            JSONObject().put("mediaChunks", JSONArray().put(chunk))
-        )
-        webSocket?.send(message.toString())
+        webSocket?.send(LiveProtocol.imageChunk(jpeg))
     }
 
     /** A text turn from the app: used to hand the state machine's question to the model. */
     fun sendText(text: String) {
         if (!ready) return
-        val turn = JSONObject()
-            .put("role", "user")
-            .put("parts", JSONArray().put(JSONObject().put("text", text)))
-        val message = JSONObject().put(
-            "clientContent",
-            JSONObject()
-                .put("turns", JSONArray().put(turn))
-                .put("turnComplete", true)
-        )
-        webSocket?.send(message.toString())
+        webSocket?.send(LiveProtocol.textTurn(text))
     }
 
     fun sendToolResponse(callId: String, name: String, resultJson: String) {
         if (!ready) return
-        val response = JSONObject()
-            .put("id", callId)
-            .put("name", name)
-            .put("response", JSONObject(resultJson))
-        val message = JSONObject().put(
-            "toolResponse",
-            JSONObject().put("functionResponses", JSONArray().put(response))
-        )
-        webSocket?.send(message.toString())
+        webSocket?.send(LiveProtocol.toolResponse(callId, name, resultJson))
+    }
+
+    /** Answers every call from one toolCall message in a single frame. */
+    fun sendToolResponses(calls: List<Triple<String, String, String>>) {
+        if (!ready || calls.isEmpty()) return
+        webSocket?.send(LiveProtocol.toolResponses(calls))
     }
 
     fun close() {
@@ -160,127 +143,20 @@ class GeminiLiveClient(private val config: LiveConfig) {
         runCatching { httpClient.dispatcher.executorService.shutdown() }
     }
 
-    private fun setupMessage(resumptionHandle: String?): String {
-        val generationConfig = JSONObject()
-            .put("responseModalities", JSONArray().put("AUDIO"))
-            .put(
-                "speechConfig",
-                JSONObject()
-                    .put("languageCode", config.languageCode)
-                    .put(
-                        "voiceConfig",
-                        JSONObject().put(
-                            "prebuiltVoiceConfig",
-                            JSONObject().put("voiceName", config.voiceName)
-                        )
-                    )
-            )
-
-        val tools = runCatching { JSONArray(config.toolDeclarationsJson) }.getOrNull()
-        val toolsArray = JSONArray()
-        if (tools != null && tools.length() > 0) {
-            toolsArray.put(JSONObject().put("functionDeclarations", tools))
-        }
-
-        val setup = JSONObject()
-            .put("model", if (config.model.startsWith("models/")) config.model else "models/" + config.model)
-            .put("generationConfig", generationConfig)
-            .put(
-                "systemInstruction",
-                JSONObject().put(
-                    "parts",
-                    JSONArray().put(JSONObject().put("text", config.systemInstruction))
-                )
-            )
-            .put("tools", toolsArray)
-            .put("sessionResumption", JSONObject().apply {
-                if (!resumptionHandle.isNullOrBlank()) put("handle", resumptionHandle)
-            })
-
-        return JSONObject().put("setup", setup).toString()
-    }
+    private fun setupMessage(resumptionHandle: String?): String = LiveProtocol.setupFrame(
+        model = config.model,
+        systemInstruction = config.systemInstruction,
+        toolDeclarationsJson = config.toolDeclarationsJson,
+        languageCode = config.languageCode,
+        voiceName = config.voiceName,
+        resumptionHandle = resumptionHandle
+    )
 
     private fun handleServerMessage(text: String, onEvent: (LiveEvent) -> Unit) {
-        val json = runCatching { JSONObject(text) }.getOrElse {
-            Log.w(TAG, "unparseable server message")
-            return
+        for (event in LiveProtocol.parse(text)) {
+            if (event is LiveEvent.SetupComplete) ready = true
+            onEvent(event)
         }
-
-        if (json.has("setupComplete")) {
-            ready = true
-            onEvent(LiveEvent.SetupComplete)
-            return
-        }
-
-        json.optJSONObject("serverContent")?.let { content ->
-            if (content.optBoolean("interrupted", false)) onEvent(LiveEvent.Interrupted)
-            val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts")
-            if (parts != null) {
-                for (i in 0 until parts.length()) {
-                    val inline = parts.optJSONObject(i)?.optJSONObject("inlineData") ?: continue
-                    val data = inline.optString("data")
-                    if (data.isNotEmpty()) {
-                        val pcm = runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull()
-                        if (pcm != null) onEvent(LiveEvent.Audio(pcm))
-                    }
-                }
-            }
-            return
-        }
-
-        json.optJSONObject("toolCall")?.let { toolCall ->
-            val calls = ArrayList<LiveFunctionCall>()
-            val array = toolCall.optJSONArray("functionCalls")
-            if (array != null) {
-                for (i in 0 until array.length()) {
-                    val call = array.optJSONObject(i) ?: continue
-                    val args = call.opt("args")
-                    val argsJson = when (args) {
-                        is JSONObject -> args.toString()
-                        is String -> args
-                        else -> "{}"
-                    }
-                    calls += LiveFunctionCall(
-                        id = call.optString("id"),
-                        name = call.optString("name"),
-                        argsJson = argsJson
-                    )
-                }
-            }
-            if (calls.isNotEmpty()) onEvent(LiveEvent.ToolCall(calls))
-            return
-        }
-
-        json.optJSONObject("sessionResumptionUpdate")?.let { update ->
-            if (update.optBoolean("resumable", false)) {
-                val handle = update.optString("newHandle")
-                if (handle.isNotEmpty()) onEvent(LiveEvent.ResumptionHandle(handle))
-            }
-            return
-        }
-
-        json.optJSONObject("goAway")?.let { goAway ->
-            val left = parseDurationMillis(goAway.optString("timeLeft"))
-            onEvent(LiveEvent.GoAway(left))
-            return
-        }
-
-        json.optJSONObject("usageMetadata")?.let { usage ->
-            onEvent(
-                LiveEvent.Usage(
-                    promptTokens = usage.optInt("promptTokenCount", 0),
-                    responseTokens = usage.optInt("responseTokenCount", 0)
-                )
-            )
-        }
-    }
-
-    /** timeLeft arrives as a protobuf duration string such as "9.5s". */
-    private fun parseDurationMillis(raw: String): Long {
-        if (raw.isBlank()) return 0L
-        val trimmed = raw.trim().removeSuffix("s")
-        val seconds = trimmed.toDoubleOrNull() ?: return 0L
-        return (seconds * 1000).toLong()
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package com.zerotext.app.config
 
+import android.content.Context
 import com.zerotext.app.BuildConfig
 
 /**
@@ -14,7 +15,44 @@ object AppConfig {
 
     // Every provider key comes from local.properties at build time. Nothing else in the
     // app knows a key exists; see docs/MODEL_ROUTING.md for which slot each one fills.
+    private const val PREFS = "zerotext_prefs"
+    private const val KEY_RUNTIME_API = "runtime_api_key"
+    private const val KEY_INTRO_SEEN = "intro_demo_seen"
+
     val apiKey: String get() = BuildConfig.GEMINI_API_KEY.trim()
+
+    /**
+     * The key actually used: one pasted at runtime beats one baked in at build time, so a phone can
+     * be given a key without a rebuild, and without the key ever touching the repository.
+     */
+    fun resolveApiKey(context: Context): String {
+        val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_RUNTIME_API, null)
+        return stored?.trim().takeUnless { it.isNullOrEmpty() } ?: apiKey
+    }
+
+    fun storeRuntimeApiKey(context: Context, key: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_RUNTIME_API, key.trim()).apply()
+    }
+
+    fun clearRuntimeApiKey(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_RUNTIME_API).apply()
+    }
+
+    fun hasSeenIntroDemo(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_INTRO_SEEN, false)
+
+    fun markIntroDemoSeen(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_INTRO_SEEN, true).apply()
+    }
+
+    fun resetIntroDemo(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY_INTRO_SEEN).apply()
+    }
     val gnaniApiKey: String get() = BuildConfig.GNANI_API_KEY.trim()
     val featherlessApiKey: String get() = BuildConfig.FEATHERLESS_API_KEY.trim()
     val liveModel: String get() = BuildConfig.GEMINI_LIVE_MODEL

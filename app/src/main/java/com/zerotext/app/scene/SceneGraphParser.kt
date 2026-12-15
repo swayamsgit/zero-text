@@ -73,13 +73,15 @@ object SceneGraphParser {
                 SceneShape.Arrow(from, to, style, bend)
             }
             "ring", "circle" -> {
-                val at = parseAnchor(json.optJSONObject("at")) ?: return null
+                val at = parseAnchor(json.optJSONObject("at")) ?: parseAnchor(json) ?: return null
                 val radius = json.optDouble("radius_dp", 34.0).toFloat().coerceIn(8f, 220f)
                 SceneShape.Ring(at, radius, style)
             }
             "stroke", "underline", "line" -> {
-                val from = parseAnchor(json.optJSONObject("from")) ?: return null
-                val to = parseAnchor(json.optJSONObject("to")) ?: return null
+                // A model often sends one point and no length. A short underline from that point
+                // still marks the line it meant, which is better than drawing nothing.
+                val from = parseAnchor(json.optJSONObject("from")) ?: parseAnchor(json) ?: return null
+                val to = parseAnchor(json.optJSONObject("to")) ?: offset(from, 0.18f, 0f)
                 SceneShape.Stroke(from, to, style)
             }
             "tool_axis", "tool" -> {
@@ -101,6 +103,23 @@ object SceneGraphParser {
         val width = json.optDouble("width_dp", 3.0).toFloat().coerceIn(1f, 14f)
         val dashed = json.optBoolean("dashed", false)
         return ShapeStyle(color, width, dashed)
+    }
+
+    /** A second point a fixed distance from the first, kept inside the first one's own space. */
+    private fun offset(anchor: AnchorRef, du: Float, dv: Float): AnchorRef = when (anchor) {
+        is AnchorRef.ScreenPlane -> AnchorRef.ScreenPlane(
+            (anchor.u + du).coerceIn(-0.1f, 1.1f),
+            (anchor.v + dv).coerceIn(-0.1f, 1.1f)
+        )
+        is AnchorRef.ScreenPoint -> AnchorRef.ScreenPoint(
+            (anchor.nx + du).coerceIn(0f, 1f),
+            (anchor.ny + dv).coerceIn(0f, 1f)
+        )
+        is AnchorRef.HandPoint -> anchor.copy(
+            dx = (anchor.dx + du).coerceIn(-0.5f, 0.5f),
+            dy = (anchor.dy + dv).coerceIn(-0.5f, 0.5f)
+        )
+        is AnchorRef.ToolAxis -> anchor
     }
 
     private fun parseAnchor(json: JSONObject?): AnchorRef? {
