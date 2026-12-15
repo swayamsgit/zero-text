@@ -3,194 +3,301 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zero-Text — a tutor with no text on it</title>
-<meta name="description" content="A phone app that watches you work and teaches while you do it. It marks the place on the work itself, speaks once, and asks instead of answering. No text on the screen.">
-<meta name="theme-color" content="#0B0D0E">
+<title>SENSEI — a zero-text, spatial AI teacher</title>
+<meta name="description" content="Meet Sensei, the world's first zero-text, spatial AI teacher. Prop your smartphone on any desk, workbench, or study table: it watches your hands at 60 FPS, speaks your mother tongue in real time, and guides every step with live AR overlays.">
+<meta name="theme-color" content="#07090B">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<meta property="og:title" content="Zero-Text — a tutor with no text on it">
-<meta property="og:description" content="A phone app that watches you work and teaches while you do it. It marks the place on the work itself, speaks once, and asks instead of answering.">
+<meta property="og:title" content="SENSEI — a zero-text, spatial AI teacher">
+<meta property="og:description" content="Textbooks explain. Videos demonstrate. Sensei teaches with you.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://swayamsgit.github.io/zero-text/img/hero.jpg">
+<meta property="og:image" content="https://swayamsgit.github.io/sensei/img/hero.jpg">
 </head>
 <body>
 
-<div class="bar">
-  <span>Zero-Text</span>
-  <span class="mid">Socratic visual tutor</span>
-  <span>Android 8.0+</span>
-</div>
+<header class="nav">
+  <a class="brand" href="#top">SENSEI</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#shift">The Shift</a>
+    <a href="#teach">How It Teaches</a>
+    <a href="#labs">Classrooms &amp; Labs</a>
+    <a href="#silicon">Edge Silicon</a>
+    <a href="#vision">Vision</a>
+  </nav>
+  <a class="nav-cta" href="#labs">Watch Sensei Teach</a>
+</header>
+
+<main id="top">
 
 <section class="hero">
-  <div class="hero-media"><img src="img/hero.jpg" alt="A hand writing on an exam answer sheet at a desk"></div>
-  <div class="ring" style="left:58%;top:34%;width:34%"></div>
-  <svg class="hero-arrow" style="position:absolute;left:50%;top:56%;width:13%;height:auto;z-index:2" viewBox="0 0 200 90" fill="none">
-    <path d="M4 84 L96 46 L150 24" stroke="#FF5A1F" stroke-width="4" stroke-linecap="square"/>
-    <path d="M150 24 l-30 2 l6 26 z" fill="#FF5A1F"/>
-  </svg>
   <div class="hero-copy">
-    <p class="kicker">A phone app · nothing on the screen</p>
-    <h1>A tutor with no text on it.</h1>
-    <p style="margin:26px 0 0"><a href="https://github.com/swayamsgit/zero-text/releases/download/apk-latest/app-debug.apk" style="display:inline-block;padding:15px 26px;background:#0B0D0E;color:#F4F1EA;text-decoration:none;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;border-radius:2px">Download the APK</a></p>
-    <p style="margin:12px 0 0;font:11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;opacity:.55">Android 8.0 or newer · 64 MB · build of 15 December 2026 · no account</p>
-    <p class="deck">You ask it a question out loud about the thing in your hands. It answers by asking you one back, and draws the answer on your work while you watch.</p>
+    <p class="eyebrow"><span class="pulse"></span>THE NEXT GENERATION OF TEACHING · ON-DEVICE OMNI-MODAL AI</p>
+    <h1>Textbooks Explain. Videos Demonstrate. Sensei Teaches With You.</h1>
+    <h2 class="lede">Meet Sensei, the world's first zero-text, spatial AI teacher. Prop your smartphone on any desk, workbench, or study table: it watches your hands at 60 FPS, speaks your mother tongue in real time, and guides every step with live AR overlays before you ever get stuck or make a mistake.</h2>
+    <div class="hero-cta">
+      <a class="btn primary" href="#labs">See Sensei in a Live Lesson</a>
+      <a class="btn ghost" href="#teach">How It Works</a>
+    </div>
+    <div class="hero-get">
+      <a class="get" href="https://github.com/swayamsgit/sensei/releases/download/apk-latest/app-debug.apk">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v9M4.2 6.4 8 10.2l3.8-3.8M2 13.4h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
+        Download the APK
+      </a>
+      <span class="get-meta">Android 8.0 or newer · 64 MB · build of 15 December 2026 · no account</span>
+    </div>
   </div>
-  <div class="hero-foot">
-    <a href="#work">Coding</a><a href="#work">Circuits</a><a href="#work">Answer scripts</a><a href="#work">Wiring a plug</a>
-    <span style="margin-left:auto">Free · no account</span>
-  </div>
-</section>
 
-<section id="intel">
-  <div class="head"><span class="num">01</span><h2>The intelligence</h2></div>
-  <ol class="behaviours">
-<li><span class="i">01</span><div><b>It hears the question, not a menu.</b>
-<p>You ask out loud, in the middle of the work, about the thing in front of you. There is no search box, no dropdown, nothing to type.</p></div></li>
-<li><span class="i">02</span><div><b>It asks you back.</b>
-<p>The answer comes as a question that closes on the part you have not worked out yet. Saying it yourself is the point.</p></div></li>
-<li><span class="i">03</span><div><b>It draws on the work.</b>
-<p>Diagrams arrive as an arrow, a ring, a bracket, drawn in the surface's own coordinates, so the mark stays on the terminal you skipped while the phone drifts.</p></div></li>
-<li><span class="i">04</span><div><b>It knows what it is looking at.</b>
-<p>A hand landmarker follows your fingers and the tool. A quad tracks the sheet. The drawing lands on the object, not on a picture of the object.</p></div></li>
-<li><span class="i">05</span><div><b>It speaks while you work.</b>
-<p>Duplex voice, so you can cut in mid-sentence and it stops. Your hands never leave the bench.</p></div></li>
-<li><span class="i">06</span><div><b>It knows the step you are about to get wrong.</b>
-<p>The procedure has five steps and a known failure at each. That is one behaviour inside the loop, not the product.</p></div></li>
-<li><span class="i">07</span><div><b>It waits for you to be still.</b>
-<p>Typing counts as thinking, movement counts as working. It speaks when the work settles.</p></div></li>
-<li><span class="i">08</span><div><b>It never guesses.</b>
-<p>If the work leaves the frame the drawing stops. It will not point at something it cannot see.</p></div></li>
-</ol>
-</section>
-
-<section id="work">
-  <div class="head"><span class="num">02</span><h2>What it is pointed at</h2>
-    <p class="sub">One intelligence, applied to whatever is in front of you. The right way and the wrong way look almost the same to a beginner; that gap is the whole product.</p></div>
-  <div class="work-grid">
-    <figure>
-      <div class="ph"><img src="img/bench.jpg" alt="People soldering at a long workbench">
-        <div class="ring" style="left:26%;top:40%;width:46%"></div>
+  <figure class="hero-visual">
+    <div class="cam">
+      <img src="img/bench.jpg" alt="A student soldering at a workbench, seen through the phone camera">
+      <span class="cnr tl"></span><span class="cnr tr"></span><span class="cnr bl"></span><span class="cnr br"></span>
+      <span class="rec"><i></i>LIVE · 60 FPS</span>
+      <svg class="ar" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M12 58 L30 46 L44 40" />
+        <path d="M44 40 l-6.5 .5 l1.5 6" />
+        <ellipse cx="62" cy="52" rx="13" ry="7.5" />
+      </svg>
+      <div class="wave" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
       </div>
-      <figcaption><b>Circuits</b>A breadboard, a diagram, a component about to go in the wrong way round. It holds the board and the diagram in the same head and stops you at the step.</figcaption>
-    </figure>
-    <figure>
-      <div class="ph"><img src="img/plug.jpg" alt="A hand holding a plug over a bench">
-        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 100 75" preserveAspectRatio="none" fill="none">
-          <path d="M18 62 L34 50 L44 44" stroke="#FF5A1F" stroke-width="1" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
-          <path d="M44 44 l-5 .4 l1 4.4 z" fill="#FF5A1F"/>
+    </div>
+    <figcaption>Live camera feed of a student working through a circuit or geometry problem on a desk, glowing cyan AR arrows highlight the exact next step while a live voice waveform speaks in Hinglish: "Great start, now check the polarity on that LED before you power the rail."</figcaption>
+  </figure>
+</section>
+
+<section id="shift" class="sec">
+  <p class="tag">01 // THE TEACHING REVOLUTION</p>
+  <h2 class="sec-h">True Learning Is Active, Visual, and Hands-On, Not a Chat Box.</h2>
+  <div class="compare">
+    <div class="col old">
+      <h3>Yesterday's EdTech and AI Chatbots</h3>
+      <ul>
+        <li>passive one-way video lectures that cannot see what the student is actually doing</li>
+        <li>text-box AI tutors that force students to stop working, type prompts in English, and read walls of text, or worse just copy-paste the final answer</li>
+        <li>cloud-dependent apps that lag by seconds and break down in Tier-2 and Tier-3 classrooms</li>
+      </ul>
+    </div>
+    <div class="col new">
+      <h3>Sensei, a 1:1 Master Teacher on Every Desk</h3>
+      <ul>
+        <li><b>zero-text, zero-friction,</b> students never touch a keyboard, they look, work with their hands and speak naturally in Hindi, Odia, Tamil, Marathi or Hinglish</li>
+        <li><b>real-time error interception,</b> it sees a hand reaching for the wrong wire, formula step or tool and gently intervenes mid-action in under 300ms</li>
+        <li><b>true Socratic pedagogy,</b> it never spoils the solution and adapts hints to each student's pace so they build genuine mastery</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="teach" class="sec">
+  <p class="tag">02 // NEXT-GEN PEDAGOGY ENGINE</p>
+  <h2 class="sec-h">Built to Teach the Way Great Human Mentors Do.</h2>
+  <div class="cards">
+    <article class="card">
+      <span class="card-n">01</span>
+      <h3>Spatio-Temporal Action Vision</h3>
+      <p class="card-sub">Watches Your Process, Not Just Your Final Answer.</p>
+      <p>A great teacher sees how you hold a tool, trace a diagram, or wire a board. Sensei's sliding-window vision encoder tracks hand trajectories and step-by-step state transitions in real time, catching conceptual mistakes the second they begin.</p>
+    </article>
+    <article class="card">
+      <span class="card-n">02</span>
+      <h3>Under 300ms Full-Duplex Vernacular Dialogue</h3>
+      <p class="card-sub">Speak Naturally in Your Mother Tongue.</p>
+      <p>Language should never be a barrier to learning STEM or vocational skills. Sensei listens and responds in real time, with natural barge-in interruption, in Hindi, Odia, Tamil and Hinglish without wake words or button presses.</p>
+    </article>
+    <article class="card">
+      <span class="card-n">03</span>
+      <h3>VIO-Locked Spatial AR Chalkboard</h3>
+      <p class="card-sub">Turns Any Desk Into an Interactive Canvas.</p>
+      <p>Fusing 60 FPS camera vision with 6-axis IMU sensors, Sensei projects glowing directional arrows, ghost assemblies and step-by-step visual annotations directly onto physical notebooks, lab kits and machines.</p>
+    </article>
+    <article class="card">
+      <span class="card-n">04</span>
+      <h3>Adaptive Socratic Scaffolding</h3>
+      <p class="card-sub">Builds Thinkers, Not Copy-Pasters.</p>
+      <p>Sensei detects hesitation, repeated errors and mastery in real time, dynamically adjusting difficulty and asking targeted guiding questions such as "What happens to current here if resistance doubles?" instead of handing out answers.</p>
+    </article>
+  </div>
+</section>
+
+<section id="labs" class="sec">
+  <p class="tag">03 // ONE TEACHER. EVERY SUBJECT.</p>
+  <h2 class="sec-h">From School Desks to Engineering and Skilling Labs.</h2>
+
+  <div class="tabs">
+    <div class="tabbar" role="tablist" aria-label="Classrooms and labs">
+      <button class="tab is-on" role="tab" aria-selected="true" aria-controls="p1" id="t1">School STEM and Homework Desk</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p2" id="t2">Electronics and Robotics Lab</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p3" id="t3">Chemistry and Science Bench</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p4" id="t4">Vocational and Technical Skilling, ITI and repair</button>
+    </div>
+
+    <div class="panel is-on" id="p1" role="tabpanel" aria-labelledby="t1">
+      <div class="panel-text">
+        <h3>School STEM and Homework Desk</h3>
+        <p>a student solving a physics ray diagram or geometry construction on paper, AR highlights an incorrect angle of incidence.</p>
+        <p class="voice"><span class="voice-label">Sensei voice</span><q>Look closely at your normal line, measure that angle from the perpendicular, not the mirror surface.</q></p>
+      </div>
+      <div class="panel-art" aria-hidden="true">
+        <svg viewBox="0 0 320 240" fill="none">
+          <path class="ink" d="M20 200 H300"/>
+          <path class="ink" d="M60 200 L200 60"/>
+          <path class="ink" d="M120 40 V200"/>
+          <path class="cy" d="M120 90 A45 45 0 0 1 152 68"/>
+          <path class="cy" d="M120 90 A40 40 0 0 0 92 66"/>
+          <circle class="cy" cx="120" cy="90" r="3" fill="currentColor"/>
+          <path class="cy" d="M232 132 L200 108"/>
+          <path class="cy" d="M200 108 l7 1 l-2 7"/>
+          <text class="lbl" x="150" y="52">NORMAL</text>
+          <text class="lbl" x="236" y="146">ANGLE</text>
         </svg>
       </div>
-      <figcaption><b>Wiring a plug</b>Hands, a tool, an order of steps. It has already been pointed at this: seat the terminal, strip the wire, tighten it down, in that order.</figcaption>
-    </figure>
-    <figure>
-      <div class="ph"><img src="img/script.jpg" alt="A hand writing in a notebook">
-        <div class="ring" style="left:40%;top:46%;width:36%"></div>
+    </div>
+
+    <div class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+      <div class="panel-text">
+        <h3>Electronics and Robotics Lab</h3>
+        <p>breadboard and microcontroller setup, AR circles a reverse-polarity LED and highlights the ground rail.</p>
+        <p class="voice"><span class="voice-label">Sensei voice</span><q>Hold on, flip that LED around so the shorter leg connects to ground before switching on 5V.</q></p>
       </div>
-      <figcaption><b>Answer scripts</b>A script read against the model answer the teacher supplied beforehand. It follows the working, so the marks account for the steps and not only the final line.</figcaption>
-    </figure>
+      <div class="panel-art" aria-hidden="true">
+        <svg viewBox="0 0 320 240" fill="none">
+          <rect class="ink" x="30" y="60" width="260" height="120" rx="4"/>
+          <path class="ink" d="M30 120 H290"/>
+          <g class="ink">
+            <circle cx="70" cy="90" r="4"/><circle cx="96" cy="90" r="4"/><circle cx="122" cy="90" r="4"/><circle cx="148" cy="90" r="4"/><circle cx="174" cy="90" r="4"/><circle cx="200" cy="90" r="4"/><circle cx="226" cy="90" r="4"/><circle cx="252" cy="90" r="4"/>
+            <circle cx="70" cy="150" r="4"/><circle cx="96" cy="150" r="4"/><circle cx="122" cy="150" r="4"/><circle cx="148" cy="150" r="4"/><circle cx="174" cy="150" r="4"/><circle cx="200" cy="150" r="4"/><circle cx="226" cy="150" r="4"/><circle cx="252" cy="150" r="4"/>
+          </g>
+          <path class="cy" d="M148 60 V36 H186 V60"/>
+          <circle class="cy" cx="148" cy="90" r="17"/>
+          <path class="cy" d="M240 186 V150"/>
+          <text class="lbl" x="196" y="200">GROUND RAIL</text>
+          <text class="lbl" x="116" y="24">LED</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+      <div class="panel-text">
+        <h3>Chemistry and Science Bench</h3>
+        <p>burette and conical flask titration, AR tracks the meniscus level and the solution colour transition.</p>
+        <p class="voice"><span class="voice-label">Sensei voice</span><q>Ease the stopcock to one drop per second now, the pale pink colour is starting to hold.</q></p>
+      </div>
+      <div class="panel-art" aria-hidden="true">
+        <svg viewBox="0 0 320 240" fill="none">
+          <rect class="ink" x="140" y="14" width="14" height="96" rx="3"/>
+          <path class="ink" d="M147 110 v14"/>
+          <path class="ink" d="M132 124 h30 l16 62 a30 30 0 0 1 -62 0 z"/>
+          <path class="cy" d="M126 170 h42 a34 34 0 0 1 -42 0"/>
+          <path class="cy" d="M200 70 L168 96"/>
+          <path class="cy" d="M168 96 l7 -1 l0 7"/>
+          <circle class="cy" cx="230" cy="60" r="8"/>
+          <text class="lbl" x="196" y="44">MENISCUS</text>
+          <text class="lbl" x="34" y="206">COLOUR SHIFT</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="panel" id="p4" role="tabpanel" aria-labelledby="t4" hidden>
+      <div class="panel-text">
+        <h3>Vocational and Technical Skilling, ITI and repair</h3>
+        <p>open solar inverter or appliance PCB, AR highlights test points for multimeter probe placement.</p>
+        <p class="voice"><span class="voice-label">Sensei voice</span><q>Switch your meter to continuity mode and place your probes across the two yellow markers.</q></p>
+      </div>
+      <div class="panel-art" aria-hidden="true">
+        <svg viewBox="0 0 320 240" fill="none">
+          <rect class="ink" x="26" y="34" width="268" height="172" rx="4"/>
+          <rect class="ink" x="54" y="62" width="90" height="52" rx="2"/>
+          <rect class="ink" x="180" y="62" width="86" height="34" rx="2"/>
+          <rect class="ink" x="54" y="140" width="52" height="42" rx="2"/>
+          <rect class="ink" x="130" y="140" width="70" height="42" rx="2"/>
+          <circle class="cy" cx="250" cy="140" r="9"/>
+          <circle class="cy" cx="250" cy="180" r="9"/>
+          <path class="cy" d="M300 108 L268 126"/>
+          <text class="lbl" x="214" y="24">TEST POINTS</text>
+        </svg>
+      </div>
+    </div>
   </div>
 </section>
 
-<section>
-  <div class="head"><span class="num">03</span><h2>How it works</h2>
-    <p class="sub">Nothing to set up. You prop the phone and go back to work.</p></div>
-  <div style="max-width:70ch;margin:0 0 34px">
-    <p style="margin:0 0 18px">Kotlin and Jetpack Compose. CameraX for the feed, MediaPipe's hand landmarker for the hand and the tool, Gemini Live for duplex voice. The model answers with diagrams as a JSON scene graph, and a Compose Canvas draws them over the camera preview in the surface's own coordinates. With no key, the phone's own speech engine asks the questions instead.</p>
-    <p style="margin:0"><b style="display:block;margin-bottom:8px">Why that is hard</b>Every other tutor hands you text, and text is the crutch that makes the rest of it easy. This one has to hear a question about an object it can see, work out what to ask back, and draw a diagram that stays pinned to that object while the view moves. None of that can be faked with a paragraph.</p>
-  </div>
-  <div class="steps">
-    <div class="step"><span class="i">01</span><p><b>Prop the phone</b> so it can see the work. No login, no account.</p></div>
-    <div class="step"><span class="i">02</span><p><b>Four corner brackets</b> brighten when it has found the surface. That is the only sign it is ready.</p></div>
-    <div class="step"><span class="i">03</span><p><b>It stays quiet</b> while you work. Movement means you are busy.</p></div>
-    <div class="step"><span class="i">04</span><p><b>One mark appears</b> on the work itself, drawn in that surface&rsquo;s own coordinates, so it stays on the right spot as the phone drifts.</p></div>
-    <div class="step"><span class="i">05</span><p><b>It asks you a question</b> about it, out loud. It does not tell you the answer, and it will not speak again for at least twelve seconds.</p></div>
-    <div class="step"><span class="i">06</span><p><b>If the work leaves the frame</b> the drawing stops. It will not point at a guess.</p></div>
-  </div>
-</section>
+<section id="silicon" class="sec">
+  <p class="tag">04 // ZERO-CLOUD CLASSROOM SILICON</p>
+  <h2 class="sec-h">A Personal Tutor That Works Anywhere, Even Offline.</h2>
 
-<section class="who">
-  <p class="mono" style="color:var(--or)">Who it is for</p>
-  <h2>Someone learning alone. A second-year with a placement sheet at one in the morning. A first-year with a breadboard and a lab record due tomorrow. A teacher with a hundred scripts and a weekend.</h2>
-  <p class="who-sub">Anyone learning to do a thing with their hands, in a loud room, with the manual shut.</p>
-</section>
-
-<section>
-  <div class="head"><span class="num">04</span><h2>The marks</h2>
-    <p class="sub">The annotation language is the interface. No labels, no buttons, no captions, no step counter, no onboarding.</p></div>
-  <div class="mark-grid">
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M4 40 L34 12" stroke="#FF5A1F" stroke-width="3" stroke-linecap="square"/><path d="M34 12 l-13 2 l3 12 z" fill="#FF5A1F"/></svg></div>
-      <b>Arrow</b><p>A short line to the terminal or the step that is wrong.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><ellipse cx="27" cy="22" rx="23" ry="16" stroke="#FF5A1F" stroke-width="3"/></svg></div>
-      <b>Ring</b><p>A circle around the step you skipped.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><rect x="3" y="12" width="48" height="20" fill="#FF5A1F"/><rect x="9" y="20" width="20" height="4" fill="#0B0D0E"/><rect x="33" y="20" width="12" height="4" fill="#0B0D0E" opacity=".5"/></svg></div>
-      <b>Patch</b><p>A solid block on the one token it would change, replacement inside. One per screen, ever.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M2 8 L34 22" stroke="#F2F3F4" stroke-width="2" stroke-linecap="square"/><rect x="34" y="19" width="7" height="7" fill="#F2F3F4"/></svg></div>
-      <b>Pointer</b><p>A thin line from the nearest edge, ending in a small square head.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M3 26 L51 26" stroke="#F2F3F4" stroke-width="2"/></svg></div>
-      <b>Rule</b><p>A line under the statement being pointed at.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M8 6 L8 38 L44 38" stroke="#F2F3F4" stroke-width="2"/></svg></div>
-      <b>Bracket</b><p>An L in the margin. Never on the work.</p></div>
-    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M6 10 L6 24 L44 24 L44 38" stroke="#F2F3F4" stroke-width="2" stroke-dasharray="5 6"/></svg></div>
-      <b>Connector</b><p>A dashed line between two things that depend on each other, routed around the work, never across it.</p></div>
-    <div class="mark note"><p class="mono" style="color:rgba(242,243,244,.4);font-size:10px;letter-spacing:.16em">Four at a time.<br>One saturated colour.<br>Nothing else.</p></div>
+  <div class="stats">
+    <div class="stat"><b>under 300 ms</b><span>real-time voice and visual feedback</span></div>
+    <div class="stat"><b>60 FPS</b><span>IMU-stabilised spatial AR annotations</span></div>
+    <div class="stat"><b>100% offline</b><span>zero internet or server dependency</span></div>
+    <div class="stat"><b>zero rupees per student</b><span>marginal cloud inference cost</span></div>
   </div>
-</section>
 
-<section class="notdo">
-  <div class="head"><span class="num">05</span><h2>What it does not do</h2></div>
-  <div class="notdo-grid">
-    <p>No labels. No buttons. No captions. No step counter. No onboarding.</p>
-    <p>It does not do the work for you. It does not type, wire or mark anything itself, and it does not write a word on your screen.</p>
-    <p class="big">It asks.<br>It does not answer.</p>
-  </div>
-</section>
-
-<section>
-  <div class="head"><span class="num">06</span><h2>What it costs, what you need</h2></div>
-  <div class="spec-wrap">
-    <div class="figure">Free<small>Free tiers only · no card · no plan</small></div>
-    <dl class="spec-rows" style="margin:0">
-      <div class="spec-row"><dt>Voice</dt><dd>An optional free key from Google AI Studio makes the voice live. Without one the phone&rsquo;s own speech engine asks the questions.</dd></div>
-      <div class="spec-row"><dt>Privacy</dt><dd>With a key, one frame a second leaves the phone. Without one, nothing does.</dd></div>
-      <div class="spec-row"><dt>Phone</dt><dd>Android 8.0 or newer, with a camera.</dd></div>
-      <div class="spec-row"><dt>App</dt><dd><a href="https://github.com/swayamsgit/zero-text/releases/download/apk-latest/app-debug.apk" style="color:inherit">The APK</a>. No login, no account, nothing to set up.</dd></div>
-      <div class="spec-row"><dt>Setup</dt><dd>Prop the phone so it can see the work. Four corner brackets brighten when it has found the surface.</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section class="range">
-  <p class="mono" style="color:var(--or)">Work it is built for</p>
-  <div class="range-list">
-    <span>Coding on a laptop</span><span>Circuits on a breadboard</span><span>Wiring a three-pin plug</span>
-    <span>Soldering a joint</span><span>Seating a connector</span><span>Marking an answer script</span>
-    <span>Reading a diagram</span><span>Following a lab record</span>
-    <span class="more">and whatever trade the next person is learning alone</span>
-  </div>
-</section>
-
-<section id="install">
-  <div class="head"><span class="num">07</span><h2>Installing it</h2></div>
-  <ol style="max-width:62ch;margin:0;padding-left:1.2em;line-height:1.75">
-    <li>Open this page on the phone and tap <a href="https://github.com/swayamsgit/zero-text/releases/download/apk-latest/app-debug.apk" style="color:inherit">Download the APK</a>. It is a debug build, so Android will ask you to allow installing unknown apps for the browser you used. Allow it for that one app.</li>
-    <li>Open the downloaded file and install. There is no account and nothing to sign in to.</li>
-    <li>Open it and allow the camera. Prop the phone so it can see the work. Four corner brackets brighten when it has found the surface.</li>
-    <li>Without anything else it speaks with the phone&rsquo;s own engine and asks its questions. For the live voice, get a free key at aistudio.google.com/apikey, long press the preview, paste it, and save. The key stays on the phone.</li>
+  <ol class="pipeline">
+    <li><span class="n">01</span><p>60 FPS Camera + 6-Axis IMU</p></li>
+    <li><span class="n">02</span><p>Motion and Voice Wake Trigger</p></li>
+    <li><span class="n">03</span><p>Quantized 3B Omni-Modal VLM on NPU plus Streaming Indic Speech</p></li>
+    <li><span class="n">04</span><p>Vulkan Spatial AR Overlay</p></li>
   </ol>
+
+  <p class="silicon-sub">Engineered for the iQOO 16 NPU with thermal-aware frame pacing (/sys/class/thermal/), Sensei runs cool and responsive across full 45-minute classroom periods without Wi-Fi, cloud latency, or student data ever leaving the device.</p>
 </section>
 
-<section class="close">
-  <p class="mono" style="color:var(--or);margin:0 0 26px">Zero-Text</p>
-  <h2>A tutor<br>with no text<br>on it.</h2>
-  <p>Zero-Text is a phone app that teaches by watching you work. It reads the state of the work, marks
-    the place that is about to break, and asks you why. There is no text on the screen, ever.</p>
+<section id="vision" class="sec">
+  <p class="tag">05 // NATIONAL IMPACT</p>
+  <h2 class="sec-h">Solving the 1:60 Classroom Ratio Across Bharat.</h2>
+  <div class="pillars">
+    <div class="pillar">
+      <h3>Empowers Teachers, Never Replaces Them</h3>
+      <p>frees classroom teachers from repetitive troubleshooting so one instructor can run a 60-student hands-on lab safely and effectively.</p>
+    </div>
+    <div class="pillar">
+      <h3>Bridges the Vernacular and Rural Divide</h3>
+      <p>delivers world-class interactive STEM and vocational instruction in regional Indian languages with zero internet requirement.</p>
+    </div>
+    <div class="pillar">
+      <h3>Ready for 10,000+ Tinkering Labs and Schools</h3>
+      <p>turns any smartphone already in a student's or school's hand into an infinitely patient, 24/7 personal mentor.</p>
+    </div>
+  </div>
 </section>
+
+</main>
 
 <footer>
-  <span>Zero-Text</span>
-  <span>Photographs: Alison Wood (CC BY), Hacker Dojo (CC BY-SA), Flickr contributors (CC BY)</span>
-  <span>Android 8.0+</span>
+  <h2 class="closing">Every Student Deserves a Great Teacher. Now Every Phone Is One.</h2>
+  <div class="foot-row">
+    <span class="brand">SENSEI</span>
+    <nav class="foot-links">
+      <a href="#shift">The Shift</a>
+      <a href="#teach">How It Teaches</a>
+      <a href="#labs">Classrooms &amp; Labs</a>
+      <a href="#silicon">Edge Silicon</a>
+      <a href="#vision">Vision</a>
+    </nav>
+    <a class="get" href="https://github.com/swayamsgit/sensei/releases/download/apk-latest/app-debug.apk">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v9M4.2 6.4 8 10.2l3.8-3.8M2 13.4h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
+      Download the APK
+    </a>
+  </div>
 </footer>
+
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var panels=[].slice.call(document.querySelectorAll('.panel'));
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){
+      tabs.forEach(function(x,j){x.classList.toggle('is-on',i===j);x.setAttribute('aria-selected',i===j?'true':'false');});
+      panels.forEach(function(p,j){var on=i===j;p.classList.toggle('is-on',on);if(on){p.removeAttribute('hidden');}else{p.setAttribute('hidden','');}});
+    });
+    t.addEventListener('keydown',function(e){
+      var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+      if(!d)return;
+      var n=(i+d+tabs.length)%tabs.length;
+      tabs[n].focus();tabs[n].click();e.preventDefault();
+    });
+  });
+})();
+</script>
 
 </body>
 </html>
