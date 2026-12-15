@@ -99,6 +99,21 @@ class AnnotationSetTest {
     }
 
     @Test
+    fun `a clean report empties the screen through the normal exit path`() {
+        val set = AnnotationSet()
+        set.submit(allFive(), 0L)
+        val live = drain(set, steps = 8)
+        assertTrue("marks should be on screen first", live.isNotEmpty())
+
+        // This is what CoachEngine does when the model reports the pass clean: submit nothing.
+        set.submit(emptyList(), 2_000L)
+        val after = drain(set, from = 2_000L, steps = 20)
+
+        assertEquals(0, after.size)
+        assertEquals(0, set.pendingCount())
+    }
+
+    @Test
     fun `clearing removes everything`() {
         val set = AnnotationSet()
         set.submit(allFive(), 0L)

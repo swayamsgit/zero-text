@@ -17,21 +17,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.zerotext.app.BuildConfig
+import com.zerotext.app.config.AppConfig
 import com.zerotext.app.scene.AnnotationOverlay
 import com.zerotext.app.scene.SceneOverlay
 import com.zerotext.app.session.CoachEngine
 import com.zerotext.app.voice.VoiceSession
+import kotlinx.coroutines.delay
 
 /**
  * The only screen the product has. A camera preview and, on top of it, diagrams.
@@ -117,19 +124,62 @@ fun LiveScreen(
             }
         }
 
-        // Invisible demo affordance, in both builds: a double tap runs the scripted correction so
-        // the annotation language can be shown on a phone with no key and no laptop in front of it.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { engine.demoCorrection() })
-                }
-        )
-
-        if (BuildConfig.DEV_TOOLS) {
-            DebugSurface(engine = engine, modifier = Modifier.fillMaxSize())
+        // With no key the live tutor cannot start, and a long press with no hint is a hunt.
+        // A quiet cue in the corner, in the same visual language as everything else, is the whole
+        // instruction: tap it and the key screen opens. Still not one word on screen.
+        val context = LocalContext.current
+        var needsKey by remember { mutableStateOf(AppConfig.resolveApiKey(context).isEmpty()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                needsKey = AppConfig.resolveApiKey(context).isEmpty()
+                delay(2_000)
+            }
         }
+        // One full-screen gesture layer, supplied by the variant. Two layers would swallow each
+        // other's taps, and the demo double tap is the one affordance a person with no key has.
+        DebugSurface(engine = engine, modifier = Modifier.fillMaxSize())
+
+        if (needsKey && BuildConfig.DEV_TOOLS) {
+            KeyCue(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(28.dp)
+                    .size(64.dp)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { openKeyEntry(context) })
+                    }
+            )
+        }
+    }
+}
+
+/**
+ * No key yet: a small ring with a slot in it, the shape of a keyhole, pulsing for attention.
+ * Tapping it opens the key screen. It carries no words, so the surface stays text-free.
+ */
+@Composable
+private fun KeyCue(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "key-cue")
+    val pulse by transition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1_800), RepeatMode.Reverse),
+        label = "key-pulse"
+    )
+    Canvas(modifier = modifier) {
+        val accent = Color(0xFF00E5FF)
+        val radius = size.minDimension * 0.34f
+        drawCircle(accent.copy(alpha = 0.08f * pulse), radius * 1.6f)
+        drawCircle(accent.copy(alpha = 0.75f), radius, style = Stroke(width = 2.5.dp.toPx()))
+        // The slot: a short bar under a small dot, which reads as a keyhole at any size.
+        val stroke = 3.dp.toPx()
+        drawCircle(accent.copy(alpha = 0.9f), radius * 0.22f, center = center)
+        drawLine(
+            color = accent.copy(alpha = 0.9f),
+            start = Offset(center.x, center.y + radius * 0.22f),
+            end = Offset(center.x, center.y + radius * 0.62f),
+            strokeWidth = stroke
+        )
     }
 }
 

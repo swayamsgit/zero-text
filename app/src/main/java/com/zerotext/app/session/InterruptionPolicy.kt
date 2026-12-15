@@ -11,7 +11,10 @@ package com.zerotext.app.session
 class InterruptionPolicy(
     val staticWindowMs: Long = 2_500L,
     val cooldownMs: Long = 12_000L,
-    val maxTargetAgeMs: Long = 3_000L
+    // The app asks for a fresh screen reading every 2.5 s and the model takes a moment to answer,
+    // so a reading is normally 2.5 to 3.5 s old. A 3 s limit would gate the tutor off almost all
+    // the time, which reads as "it never says anything". Two report cycles is the honest bound.
+    val maxTargetAgeMs: Long = 6_000L
 ) {
 
     data class Input(

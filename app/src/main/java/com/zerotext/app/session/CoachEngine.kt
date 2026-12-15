@@ -24,12 +24,15 @@ import com.zerotext.app.scene.ShapeStyle
 import com.zerotext.app.scene.Vec
 import com.zerotext.app.target.FrameStability
 import com.zerotext.app.target.ScreenTarget
+import com.zerotext.app.target.CodeRegion
+import com.zerotext.app.target.ScreenQuad
 import com.zerotext.app.target.TargetTracker
 import com.zerotext.app.tracking.Hand
 import com.zerotext.app.tracking.HandFrame
 import com.zerotext.app.tracking.HandTracker
 import com.zerotext.app.tracking.Side
 import com.zerotext.app.voice.LiveFunctionCall
+import com.zerotext.app.voice.QuestionLedger
 import com.zerotext.app.voice.VoiceSession
 import com.zerotext.app.vision.FrameBridge
 import com.zerotext.app.vision.LumaSampler
@@ -112,6 +115,8 @@ class CoachEngine(
     private val targetTracker = TargetTracker()
     private val annotationSet = AnnotationSet()
     private val stability = FrameStability()
+    /** The same rule, watching only the code area, where a keystroke is actually visible. */
+    private val regionStability = FrameStability()
     private val policy = InterruptionPolicy()
 
     private val started = AtomicBoolean(false)
@@ -127,6 +132,7 @@ class CoachEngine(
     private var lastReviewRequestAt = 0L
     private var defectPresent = false
     private val pendingToolResults = ArrayList<Pair<LiveFunctionCall, String>>(4)
+    private val questionLedger = QuestionLedger()
     /** A question that arrived inside the twelve second floor, waiting for the floor to pass. */
     private var pendingAsk: String? = null
     private var toolFlushJob: Job? = null
@@ -143,6 +149,7 @@ class CoachEngine(
         if (!started.compareAndSet(false, true)) return
         val now = System.currentTimeMillis()
         stability.reset(now)
+        regionStability.reset(now)
         lastReportAt = now
         voice.start()
         val step = procedure.stepAt(0)
@@ -199,7 +206,16 @@ class CoachEngine(
         val now = System.currentTimeMillis()
         val luma = LumaSampler.sample(bitmap)
         lastLuma = luma
-        stability.observe(luma, now)
+        // Stillness is judged on the code area when the screen is locked, because a typed character
+        // is far too small to see on a buffer that covers the whole room.
+        val locked = targetTracker.current(now)
+        val region = locked?.let { CodeRegion.rectFor(it.corners, bitmap.width, bitmap.height) }
+        if (region != null) {
+            regionStability.observe(
+                LumaSampler.sampleRect(bitmap, region.left, region.top, region.right, region.bottom),
+                now
+            )
+        }
         flushPendingAsk()
         var mean = 0L
         for (value in luma) mean += (value.toInt() and 0xFF)
@@ -288,6 +304,13 @@ class CoachEngine(
             corners += Vec(point.optDouble("x").toFloat(), point.optDouble("y").toFloat())
         }
         if (corners.size != 4) return "{\"ok\":false,\"error\":\"need four corners\"}"
+        if (!ScreenQuad.isPlausible(corners)) {
+            // A sliver, a bowtie or a quad outside the picture would break the overlay. Keeping the
+            // last good screen and asking again beats adopting it.
+            appendLog("screen report refused: corners are not a screen")
+            return "{\"ok\":false,\"error\":\"those corners do not look like the screen, " +
+                "send four corners around the whole screen, clockwise from the top left\"}"
+        }
         val observation = ScreenTarget(
             corners = corners,
             confidence = args.optDouble("confidence", 0.5).toFloat(),
@@ -346,6 +369,15 @@ class CoachEngine(
         defectPresent = failures.isNotEmpty()
         defectLine = if (lineIndex >= 0) lineIndex else null
 
+        // He fixed the line. The marks that pointed at it have to go, or the tutor keeps pointing
+        // at a problem that is no longer there and looks like it is not watching.
+        if (failures.isEmpty() && satisfied &&
+            (annotationSet.live().isNotEmpty() || annotationSet.pendingCount() > 0)
+        ) {
+            annotationSet.submit(emptyList(), System.currentTimeMillis())
+            appendLog("marks cleared: that pass looks clean")
+        }
+
         if (failures.isNotEmpty() && lineIndex >= 0) {
             val confident = confidence <= 0f || confidence >= MIN_DEFECT_CONFIDENCE
             if (confident) {
@@ -397,9 +429,13 @@ class CoachEngine(
                 }
                 is CoachEffect.Warn -> {
                     val gate = gateSpeech(effect.mode)
-                    if (gate.shouldSpeak) {
+                    val now = System.currentTimeMillis()
+                    if (gate.shouldSpeak && !questionLedger.shouldSpeak(effect.text, now)) {
+                        appendLog("held back " + effect.mode.id + ": same question just spoken")
+                    } else if (gate.shouldSpeak) {
                         voice.ask(effect.text)
-                        lastSpokeAt = System.currentTimeMillis()
+                        questionLedger.remember(effect.text, now)
+                        lastSpokeAt = now
                         appendLog("speak " + effect.mode.id + ": " + gate.reason)
                         if (!voice.isLive) showScene(localCorrectionScene(effect.mode))
                     } else {
@@ -450,10 +486,15 @@ class CoachEngine(
      */
     private fun askWithFloor(text: String, reason: String) {
         val now = System.currentTimeMillis()
+        if (!questionLedger.shouldSpeak(text, now)) {
+            appendLog("held " + reason + ": same question just spoken")
+            return
+        }
         val verdict = policy.cooldownHolds(now, lastSpokeAt)
         if (verdict.shouldSpeak) {
             pendingAsk = null
             voice.ask(text)
+            questionLedger.remember(text, now)
             lastSpokeAt = now
             appendLog("ask " + reason + ": " + verdict.reason)
         } else {
@@ -470,9 +511,14 @@ class CoachEngine(
         if (!verdict.shouldSpeak) return
         pendingAsk = null
         voice.ask(text)
+        questionLedger.remember(text, now)
         lastSpokeAt = now
         appendLog("held question spoken: " + verdict.reason)
     }
+
+    /** The most recent movement either watcher saw: the whole frame, or the code inside the screen. */
+    private fun lastMovementAtMs(): Long =
+        maxOf(stability.lastChangeAtMs(), regionStability.lastChangeAtMs())
 
     /** Applies the interruption rule for procedures that watch a screen. */
     private fun gateSpeech(mode: FailureMode): InterruptionPolicy.Verdict {
@@ -483,7 +529,7 @@ class CoachEngine(
         val verdict = policy.evaluate(
             InterruptionPolicy.Input(
                 nowMs = now,
-                lastCodeChangeAtMs = stability.lastChangeAtMs(),
+                lastCodeChangeAtMs = lastMovementAtMs(),
                 defectPresent = defectPresent,
                 targetPresent = targetTracker.current(now) != null,
                 targetAgeMs = targetTracker.ageMs(now),
@@ -648,16 +694,26 @@ class CoachEngine(
 
             // Keep the lock alive and keep the model looking. A quiet model is the most likely
             // reason the overlay freezes, so the app asks rather than waits.
-            if (voice.isLive) {
+            if (voice.isLive && !voice.isSpeaking) {
                 if (now - lastScreenReportAt > SCREEN_REQUEST_MS && now - lastScreenRequestAt > SCREEN_REQUEST_MS) {
                     lastScreenRequestAt = now
                     voice.requestScreenReading()
                     appendLog("asked for a screen reading")
                 }
-                if (now - lastReportAt > REVIEW_REQUEST_MS && now - lastReviewRequestAt > REVIEW_REQUEST_MS) {
+                // A review is only worth asking for once he has stopped typing: while the code is
+                // moving the line numbers move with it, and marks that chase the caret look like the
+                // app is confused rather than attentive.
+                val stillFor = now - lastMovementAtMs()
+                // A review needs something to review: asking before the screen is locked invites a
+                // question about a line nobody can see.
+                if (targetTracker.current(now) != null &&
+                    now - lastReportAt > REVIEW_REQUEST_MS &&
+                    now - lastReviewRequestAt > REVIEW_REQUEST_MS &&
+                    stillFor > REVIEW_STILL_MS
+                ) {
                     lastReviewRequestAt = now
                     voice.requestReview(machine.state().stepId)
-                    appendLog("asked for a review")
+                    appendLog("asked for a review, still for " + stillFor + "ms")
                 }
             }
 
@@ -677,6 +733,8 @@ class CoachEngine(
         private const val ANNOTATION_TICK_MS = 120L
         private const val SCREEN_REQUEST_MS = 2_500L
         private const val REVIEW_REQUEST_MS = 6_000L
+        /** The code has to have been still this long before a review is worth asking for. */
+        private const val REVIEW_STILL_MS = 1_200L
         private const val MIN_DEFECT_CONFIDENCE = 0.45f
         /** How long to wait for more calls before answering a burst, so one burst is one reply. */
         private const val TOOL_BATCH_QUIET_MS = 320L

@@ -5,7 +5,8 @@ A Socratic visual tutor with no text on screen.
 You point a phone at your laptop while you work on code. Zero-Text watches the screen, stays
 quiet while you are typing, and when something is about to break it asks you a question about
 that exact line and draws a mark on the photographed screen, under the line, following it as the
-camera moves. It never gives you the fix and it never writes a word on screen.
+camera moves. It never tells you the fix out loud: the question is spoken, and the only word
+that ever appears on screen is the corrected token inside the patch.
 
 One engine, one demo tonight. The same engine is meant for circuits on a breadboard and for
 marking answer scripts against a model answer; those are roadmap, not built.
@@ -51,15 +52,15 @@ Command line:
 ./gradlew assembleDebug          # debug APK: app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease        # demo APK: no debug tools inside
 ./gradlew installDebug           # build and install on the connected phone
-./gradlew testDebugUnitTest      # 71 unit tests, no device needed
+./gradlew testDebugUnitTest      # the unit tests, no device needed
 ```
 
 ## Two variants
 
 | Variant | Debug screen | Use |
 | --- | --- | --- |
-| `debug` | Long-press anywhere on the preview | Development: screen lock, line mapping, speech decisions, latency, false negatives |
-| `release` | Not in the APK | Anything a judge or a camera sees |
+| `debug` | Long-press anywhere on the preview | Development: screen lock, line mapping, speech decisions, latency, false negatives. Double tap runs the demo. |
+| `release` | Not in the APK | Anything a judge or a camera sees. Double tap still runs the demo. |
 
 The split is structural. `DebugSurface` has two implementations, one per source set, and
 `DebugActivity` is declared only in the debug manifest. A release build cannot open the debug
@@ -69,18 +70,39 @@ key so it installs without keystore setup; replace that signing config before sh
 ## The first five minutes, in order
 
 1. Clone, open in Android Studio, press Run. It asks for camera and microphone. Grant both. (If you
-   refuse, the pulsing cue on screen is a button: tap it and the app's settings page opens.)
+   refuse, the ring in the middle of the screen is a button: tap it and the app's settings page
+   opens.)
 2. You get the camera preview, the ink orb at the bottom, and nothing else. No words, by design.
+   With no key there is also a small keyhole ring in the bottom-left corner, which is the way into
+   the key screen.
 3. **About two seconds in, on a phone with no key, it shows you the language once:** a patch on a
    line with the corrected token inside it, a pointer from the nearest edge, a rule under the
    statement, a bracket in the gutter, a connector between two lines, and one question spoken out
    loud. That is the product in ten seconds, without a README and without a key.
 4. Point it at your editor. With a key, brackets no longer matter: the marks come from the model,
    placed on your own lines. Without a key, double tap anywhere repeats the demo.
-5. To add a key without rebuilding: long press the preview, paste it, press Save, reopen the app.
+5. To add a key without rebuilding: tap the pulsing keyhole ring in the bottom-left corner (it
+   appears only while the app has no key), paste it, press Save, then come back to the app. It
+   reconnects on return; you do not need to restart it. The long press on the preview opens the
+   same screen.
 6. What you should hear with a key: a real voice, Hindi and English mixed. Without one: two tones,
    then the phone's voice. If you hear the two tones, the live session is not up, and the debug
    screen says why.
+
+## The no-text rule, and how it is checked
+
+The live screen draws exactly one piece of text: the corrected token inside the patch, which is
+the design decision this product makes on purpose. Everything else is marks. If you add a
+`Text(...)` or a `drawText(...)` anywhere, the promise is broken, so check it the way it was
+checked here:
+
+```
+grep -rn "drawText\|drawString\|nativeCanvas\|Text(" app/src/main/java/com/zerotext/app/ui app/src/main/java/com/zerotext/app/scene
+```
+
+Expected: two lines, the `drawText` import and the single `drawText` call in
+`scene/AnnotationRenderer.kt` that draws the patch token. Debug text
+lives in `app/src/debug` only and is not compiled into a release APK.
 
 ## What happens on screen
 
@@ -187,12 +209,15 @@ so rather than pretending otherwise.
 `session/InterruptionPolicy.kt`. All four must be true before a question is spoken:
 
 1. a defect is present in what the model can see,
-2. the screen is in frame and its reading is less than 3 seconds old,
+2. the screen is in frame and its reading is recent (two screen reports, six seconds),
 3. the code has been visually still for 2.5 seconds (typing counts as movement),
 4. at least 12 seconds have passed since the last thing it said.
 
-Each refusal has a reason string, and the debug screen shows it. A step change is always spoken,
-because a pass finishing is worth a sentence.
+Each refusal has a reason string, and the debug screen shows it. A step change is spoken even if
+the code was moving a moment ago, because a pass finishing is worth a sentence, but it still waits
+for the twelve second floor: a question that arrives too soon is held and spoken as soon as the
+floor passes, never stacked and never dropped. The same question is never said twice in a row
+inside 45 seconds.
 
 ### The five passes
 
@@ -254,19 +279,30 @@ than others.
 **Verified by running it here**
 
 - `./gradlew assembleDebug` produces an installable APK; `assembleRelease` compiles and packages.
-- 71 unit tests pass: the five-step machine, the scene-graph parser, the anchor resolver, the
+- The unit tests pass: the five-step machine, the scene-graph parser, the anchor resolver, the
   homography (axis-aligned, parallelogram, perspective trapezoid, degenerate quads rejected),
   the screen target line mapping, the target tracker's smoothing and staleness, the interruption
   policy, frame stability, the annotation set (enter order, the four-mark ceiling, quiet-mark
   eviction, patch replacement), the annotation composer, the metrics and the latency meter.
 - The debug screen is provably absent from the release manifest.
-- No key in the repo, and the no-key path works: on-device TTS, zero text on screen.
+- No key in the repo, and the no-key path works: on-device TTS, the scripted correction drawn
+  once, and no words on screen beyond the corrected token in the patch.
+- A real Gemini Live session, opened against the live endpoint with a real key: `setupComplete`
+  arrived, the model called `report_screen`, `report_line_defect` and `draw_diagram`, the replies
+  were answered in one frame, and the spoken answer came back in Hindi with a transcript. An
+  invalid key is refused by the server with a close reason that names the key, which is what the
+  fast fallback in `VoiceSession` keys off.
+- A burst of three tool calls arriving 45 to 85 ms apart used to produce three spoken turns and
+  10.2 s of audio; with the hold-and-answer-once change the same prompt produces one reply frame
+  and 4.4 s.
 
 **Unproven, needs his phone**
 
 - Live camera, screen detection, and how steady the registration feels in the hand.
-- A real Gemini Live session. The message shapes follow the published contract, but no session has
-  been opened: there is no key in this build.
+- The live session with his own key on his own network, and how the voice sounds on his phone.
+- Echo cancellation on a real speaker: the code asks for the voice communication source and turns
+  the platform's canceller on when the phone has one, but only a phone can show whether the tutor
+  stops hearing itself.
 - On-device hand tracking (only used by the plug procedure now).
 
 **Not built, deliberately**
@@ -278,7 +314,8 @@ than others.
 
 | Symptom | Cause |
 | --- | --- |
-| Voice never connects, one spoken line says the voice link is gone | No key, or the key is not in `local.properties`. The fallback is deliberate. |
+| The pulsing keyhole ring is in the corner and the tutor stays quiet | No key yet. Tap the ring, paste one, come back: it reconnects on return. |
+| One spoken line says the voice link is gone | A live session was lost and the app fell back to the phone's voice. The debug screen says why. |
 | Black screen, pulsing ring | Camera or microphone permission denied. Grant both, or reinstall. |
 | Brackets stay dim | No screen corners reported: the model has not seen a screen yet, or the session is down. |
 | A mark lags when you pan fast | Expected: corner reports arrive about once a second. Prop the phone or move slowly. |

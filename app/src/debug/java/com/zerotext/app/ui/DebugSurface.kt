@@ -22,7 +22,9 @@ fun DebugSurface(engine: CoachEngine, modifier: Modifier = Modifier) {
             detectTapGestures(
                 onLongPress = {
                     context.startActivity(Intent(context, DebugActivity::class.java))
-                }
+                },
+                // The demo has to work in this build too: it is what a person with no key sees.
+                onDoubleTap = { engine.demoCorrection() }
             )
         }
     )

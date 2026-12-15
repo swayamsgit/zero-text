@@ -55,10 +55,9 @@ class CameraSession(
     private fun bind(cameraProvider: ProcessCameraProvider, useFrontCamera: Boolean) {
         provider = cameraProvider
 
-        val preview = Preview.Builder().build().also {
-            it.setSurfaceProvider(previewView.surfaceProvider)
-        }
-
+        // One aspect ratio for the preview and for the frames the overlay is measured against.
+        // If the preview picks its own default (often 4:3) while analysis runs at 16:9, the two are
+        // cropped differently by the same fill-the-view rule and every mark lands off its line.
         val resolution = ResolutionSelector.Builder()
             .setResolutionStrategy(
                 ResolutionStrategy(
@@ -67,6 +66,11 @@ class CameraSession(
                 )
             )
             .build()
+
+        val preview = Preview.Builder()
+            .setResolutionSelector(resolution)
+            .build()
+            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
 
         val analysis = ImageAnalysis.Builder()
             .setResolutionSelector(resolution)

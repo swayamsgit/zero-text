@@ -56,4 +56,18 @@ class TurnGateTest {
         gate.onAsked()
         repeat(20) { assertTrue(gate.onAudioChunk()) }
     }
+
+    @Test
+    fun `playing is true only while a turn the learner can hear is running`() {
+        val gate = TurnGate()
+        gate.onAsked()
+        assertTrue(gate.onAudioChunk())
+        assertTrue("the tutor is speaking, so the app must not interrupt it", gate.isPlaying)
+        gate.onTurnComplete()
+        assertFalse("finished speaking", gate.isPlaying)
+
+        // A dropped turn is never reported as playing.
+        assertFalse(gate.onAudioChunk())
+        assertFalse(gate.isPlaying)
+    }
 }

@@ -1,8 +1,10 @@
 package com.zerotext.app.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import com.zerotext.app.session.CoachEngine
 
 /**
@@ -11,5 +13,11 @@ import com.zerotext.app.session.CoachEngine
  */
 @Composable
 fun DebugSurface(engine: CoachEngine, modifier: Modifier = Modifier) {
-    Box(modifier = modifier)
+    // The demo double tap stays: a judge or a camera should be able to see the language without a
+    // key. Nothing else is here, and there is no route to a development screen.
+    Box(
+        modifier = modifier.pointerInput(Unit) {
+            detectTapGestures(onDoubleTap = { engine.demoCorrection() })
+        }
+    )
 }

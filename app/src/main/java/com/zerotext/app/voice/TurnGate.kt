@@ -30,6 +30,9 @@ class TurnGate {
         playing = false
     }
 
+    /** True while a turn the learner can actually hear is playing. */
+    val isPlaying: Boolean get() = inTurn && playing
+
     /** @return true when this chunk belongs to a turn that should be heard. */
     fun onAudioChunk(): Boolean {
         if (!inTurn) {

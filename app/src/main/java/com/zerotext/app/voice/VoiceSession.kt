@@ -68,7 +68,9 @@ class VoiceSession(
         if (running) return
         running = true
         if (AppConfig.resolveApiKey(context).isEmpty()) {
-            startFallback("no API key in this build")
+            // Nothing was lost: there was never a link. Announcing "I lost the voice link" on a
+            // fresh install is the first thing a new learner would hear, and it is not true.
+            startFallback("no key yet, so the phone's own voice asks the questions", speakNotice = false)
             return
         }
         connect()
@@ -132,13 +134,25 @@ class VoiceSession(
                 scheduleReconnect(maxOf(0L, event.millisLeft - 1_500L), "server rotating the session")
             }
             is LiveEvent.Closed -> {
-                if (running) scheduleReconnect(null, "socket closed (" + event.code + ")")
+                if (running && isKeyRejection(event.reason)) {
+                    // A key with a typo will never work, and retrying it five times only makes him
+                    // wait for the fallback. Go straight to the phone's voice and say what happened.
+                    startFallback("the key was rejected, so the live voice cannot start")
+                } else if (running) {
+                    scheduleReconnect(null, "socket closed (" + event.code + ")")
+                }
             }
             is LiveEvent.Failed -> {
                 if (running) scheduleReconnect(null, "socket failed: " + event.message)
             }
             is LiveEvent.Usage -> Unit
         }
+    }
+
+    /** True when the server closed us because the API key itself is not acceptable. */
+    private fun isKeyRejection(reason: String): Boolean {
+        val text = reason.lowercase()
+        return text.contains("api key") || text.contains("api_key") || text.contains("unauthenticated")
     }
 
     private fun scheduleReconnect(delayMs: Long?, reason: String) {
@@ -168,7 +182,7 @@ class VoiceSession(
         }
     }
 
-    private fun startFallback(reason: String) {
+    private fun startFallback(reason: String, speakNotice: Boolean = true) {
         Log.w(TAG, "falling back to on-device speech: " + reason)
         runCatching { client?.close() }
         client = null
@@ -181,7 +195,7 @@ class VoiceSession(
             micLive = false,
             resumable = false
         )
-        tts.speak(FALLBACK_LINE)
+        if (speakNotice) tts.speak(FALLBACK_LINE)
     }
 
     /** Speak a question. In LIVE the model says it in its own voice; in FALLBACK the phone does. */
@@ -244,6 +258,9 @@ class VoiceSession(
     }
 
     val isLive: Boolean get() = _state.value.mode == Mode.LIVE
+
+    /** True while the tutor is actually speaking, which is not a moment to interrupt it. */
+    val isSpeaking: Boolean get() = _state.value.mode == Mode.LIVE && turnGate.isPlaying
 
     fun stop() {
         running = false

@@ -9,7 +9,7 @@ import org.junit.Test
 
 class InterruptionPolicyTest {
 
-    private val policy = InterruptionPolicy(staticWindowMs = 2_500, cooldownMs = 12_000, maxTargetAgeMs = 3_000)
+    private val policy = InterruptionPolicy(staticWindowMs = 2_500, cooldownMs = 12_000, maxTargetAgeMs = 6_000)
 
     private fun input(
         nowMs: Long = 100_000,
@@ -48,7 +48,14 @@ class InterruptionPolicyTest {
 
     @Test
     fun `stays quiet when the screen reading is stale`() {
-        assertFalse(policy.evaluate(input(targetAgeMs = 5_000)).shouldSpeak)
+        assertFalse(policy.evaluate(input(targetAgeMs = 7_000)).shouldSpeak)
+    }
+
+    @Test
+    fun `a reading from the previous report cycle still counts as fresh`() {
+        // Screen reports arrive every 2.5 s and the model takes a moment, so 4 s old is normal.
+        val verdict = policy.evaluate(input(targetAgeMs = 4_000))
+        assertTrue(verdict.reason, verdict.shouldSpeak)
     }
 
     @Test

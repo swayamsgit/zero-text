@@ -13,7 +13,9 @@ import com.zerotext.app.scene.Vec
  */
 class TargetTracker(
     private val smoothing: Float = 0.4f,
-    private val maxAgeMs: Long = 3_000L
+    // Matches the interruption policy's freshness window. Reports arrive every 2.5 s or so, and a
+    // 3 s limit made the overlay blink out between them.
+    private val maxAgeMs: Long = 6_000L
 ) {
 
     @Volatile private var target: ScreenTarget? = null
