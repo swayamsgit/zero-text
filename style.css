@@ -90,7 +90,7 @@ section{position:relative}
   text-transform:uppercase;color:var(--dim);margin-top:16px}
 
 /* close */
-.close{padding:clamp(90px,16vh,180px) var(--pad) clamp(60px,10vh,110px);border-top:1px solid var(--line);margin-top:clamp(60px,10vh,110px)}
+.close{padding:clamp(60px,10vh,120px) var(--pad) clamp(60px,10vh,100px);border-top:1px solid var(--line);margin-top:0}
 .close h2{font-size:clamp(40px,8vw,132px);letter-spacing:-.035em}
 .close p{margin:26px 0 0;max-width:44ch;color:var(--dim);font-size:17px}
 footer{display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;padding:24px var(--pad) 40px;
@@ -146,7 +146,7 @@ footer span{font-family:'Mono',monospace;font-size:10px;letter-spacing:.14em;tex
 @media (max-width:900px){.notdo-grid{grid-template-columns:1fr}.notdo-grid p.big{grid-column:1;grid-row:auto;justify-self:start;text-align:left;margin-top:10px}}
 
 /* range band */
-.range{padding:clamp(50px,8vh,90px) var(--pad);border-top:1px solid var(--line);margin-top:clamp(50px,8vh,90px)}
+.range{padding:clamp(46px,7vh,80px) var(--pad) clamp(34px,5vh,56px);border-top:1px solid var(--line);margin-top:clamp(40px,6vh,70px)}
 .range-list{display:flex;flex-wrap:wrap;gap:10px 0;margin-top:26px;max-width:1240px}
 .range-list span{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(22px,2.9vw,40px);
   letter-spacing:-.03em;line-height:1.12;color:var(--paper)}
