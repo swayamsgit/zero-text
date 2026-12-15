@@ -11,6 +11,7 @@
     var cap = document.getElementById('vfcap');
     var wave = document.getElementById('vfw');
     var hint = document.getElementById('vfhint');
+    if (hint && window.matchMedia('(hover: none)').matches) hint.textContent = 'Tap a component';
     var spots = [
       {x:33,y:33,w:17,h:16,label:'BREADBOARD',kind:'ok'},
       {x:54,y:43,w:13,h:15,label:'LED \u00b7 REVERSED',kind:'warn',
