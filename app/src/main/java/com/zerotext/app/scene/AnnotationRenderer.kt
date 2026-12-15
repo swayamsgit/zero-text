@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.zerotext.app.target.ScreenTarget
 import com.zerotext.app.tracking.HandFrame
 import com.zerotext.app.ui.Palette
-import com.zerotext.app.ui.rememberFrameClock
+import com.zerotext.app.ui.rememberWallClock
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -75,8 +75,9 @@ fun AnnotationOverlay(
         }
     }
 
-    val clock = rememberFrameClock(annotations.isNotEmpty() || ghosts.isNotEmpty())
-    val nowMs = if (clock > 0L) clock else System.currentTimeMillis()
+    // Marks are stamped with System.currentTimeMillis(), so their ages are measured on the wall
+    // clock. This recomposes once per frame while anything is moving, and not at all when idle.
+    val nowMs = rememberWallClock(annotations.isNotEmpty() || ghosts.isNotEmpty())
 
     Canvas(modifier = modifier) {
         if (annotations.isEmpty() && ghosts.isEmpty()) return@Canvas
@@ -94,9 +95,9 @@ fun AnnotationOverlay(
 
         for ((annotation, leftAt) in drawables.sortedBy { it.first.kind.rank }) {
             val age = (nowMs - annotation.createdAtMs).toFloat()
-            val enter = easeOutCubic((age / ENTER_MS).coerceIn(0f, 1f))
+            val enter = AnnotationTiming.enterFactor(age)
             val fade = if (leftAt == null) 1f
-            else (1f - (nowMs - leftAt).toFloat() / GHOST_MS).coerceIn(0f, 1f)
+            else AnnotationTiming.fadeFactor((nowMs - leftAt).toFloat())
             if (enter <= 0.001f || fade <= 0.001f) continue
             when (annotation.kind) {
                 MarkKind.PATCH -> drawPatch(annotation, frame, target, geometry, measurer, layoutCache, enter, fade, nowMs)
@@ -109,15 +110,10 @@ fun AnnotationOverlay(
     }
 }
 
-private const val GHOST_MS = 240f
-private const val ENTER_MS = 280f
+private const val GHOST_MS = AnnotationTiming.GHOST_MS
+private const val ENTER_MS = AnnotationTiming.ENTER_MS
 
 private data class Ghost(val annotation: Annotation, val leftAtMs: Long)
-
-private fun easeOutCubic(x: Float): Float {
-    val p = 1f - x
-    return 1f - p * p * p
-}
 
 private fun DrawScope.drawPatch(
     annotation: Annotation,

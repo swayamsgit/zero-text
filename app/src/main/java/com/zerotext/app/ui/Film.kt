@@ -83,6 +83,23 @@ fun rememberFrameClock(active: Boolean = true): Long {
     return now
 }
 
+/**
+ * Wall-clock milliseconds, updated once per drawn frame. Marks are stamped with
+ * [System.currentTimeMillis], so anything that measures their age has to be on the same clock;
+ * the monotonic frame clock is not.
+ */
+@Composable
+fun rememberWallClock(active: Boolean = true): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        while (true) {
+            withFrameMillis { now = System.currentTimeMillis() }
+        }
+    }
+    return now
+}
+
 @Composable
 fun FilmSurface(
     frame: HandFrame?,
@@ -118,6 +135,7 @@ fun FilmSurface(
 
     // The clock only needs to run while there is a screen to hold; the grain has its own tick.
     val clock = rememberFrameClock(target != null)
+    val t = (clock % 600_000L).toFloat()
 
     Box(modifier = modifier) {
         // The grade never changes, so it is its own canvas: it is drawn when the size changes,
@@ -125,7 +143,7 @@ fun FilmSurface(
         Canvas(Modifier.fillMaxSize()) { drawGrade() }
         Canvas(Modifier.fillMaxSize()) {
             drawGrain(grain, grainStep)
-            drawLockOn(target, frame, clock, lock.value, trace.value, scanning)
+            drawLockOn(target, frame, t, lock.value, trace.value, scanning)
         }
     }
 }
@@ -215,7 +233,7 @@ private fun DrawScope.drawGrain(grain: ImageBitmap?, step: Long) {
 private fun DrawScope.drawLockOn(
     target: ScreenTarget?,
     frame: HandFrame?,
-    nowMs: Long,
+    timeMs: Float,
     lock: Float,
     trace: Float,
     scanning: Boolean
@@ -262,7 +280,7 @@ private fun DrawScope.drawLockOn(
         // Off the screen and closing in while the lock lands.
         val approach = out * ((1f - lock) * 34f * density)
         // A breath of drift once it is held, out of phase per corner.
-        val drift = out * (0.9.dp.toPx() * kotlin.math.sin(nowMs / 1200f + i * 1.7f))
+        val drift = out * (0.9.dp.toPx() * kotlin.math.sin(timeMs / 1200f + i * 1.7f))
         val origin = Offset(corner.x + approach.x + drift.x, corner.y + approach.y + drift.y)
 
         val lengthNext = (next - corner).length() * 0.17f * lock
@@ -284,7 +302,7 @@ private fun DrawScope.drawLockOn(
     if (scanning && lock > 0.4f) {
         val top = corners.minOf { it.y }
         val bottom = corners.maxOf { it.y }
-        val phase = ((nowMs / 2600f) % 1f)
+        val phase = (timeMs % 2600f) / 2600f
         val y = top + (bottom - top) * phase
         val quad = Path().apply {
             moveTo(corners[0].x, corners[0].y)

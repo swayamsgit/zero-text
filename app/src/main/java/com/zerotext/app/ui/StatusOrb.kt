@@ -53,7 +53,8 @@ fun StatusOrb(state: OrbState, modifier: Modifier = Modifier) {
     }
 
     Canvas(modifier = modifier) {
-        val t = clock.toFloat()
+        // Wrapped: a phone that has been up for days would lose the phase to float precision.
+        val t = (clock % 600_000L).toFloat()
         val centre = Offset(size.width / 2f, size.height / 2f)
         val unit = size.minDimension / 96f
 
