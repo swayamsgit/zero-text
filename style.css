@@ -641,3 +641,58 @@ footer{background:none!important;border-top:1px solid var(--line)!important}
   .edges{display:none}
 }
 .eyebrow,.hero .eyebrow,.hero-copy .eyebrow{box-shadow:none!important;border:0!important;background:none!important;padding:0!important;border-radius:0!important}
+
+/* ================= AMPLITUDE PASS: the page is never still ================= */
+:root{--prog:0}
+.hx-svg{transform:translate3d(calc(var(--mx,0) * 72px),calc(var(--my,0) * 72px),0) translateY(calc(var(--sy,0) * -46px))!important;
+  transition:transform .5s cubic-bezier(.2,.7,.1,1)!important}
+.hx-cross{transform:translate3d(calc(var(--mx,0) * -130px),calc(var(--my,0) * -130px),0)!important;transition:transform .35s cubic-bezier(.2,.7,.1,1)!important}
+.hx-rings{animation-duration:64s!important}
+.hx-arcs{animation-duration:9s!important}
+.hx-travel{animation-duration:6.5s!important;opacity:.7!important}
+.hx-mist{animation-duration:10s!important;height:42vh!important}
+.hx-dot{width:5px!important;height:5px!important;background:rgba(255,255,255,.75)!important}
+.hx-dot.d1{animation-duration:14s!important}
+.hx-dot.d2{animation-duration:17s!important}
+.hx-dot.d3{animation-duration:19s!important}
+.hx-dot.d4{animation-duration:16s!important}
+@keyframes hx-f1{from{transform:translate3d(-40px,30px,0)}to{transform:translate3d(150px,-110px,0)}}
+@keyframes hx-f2{from{transform:translate3d(40px,-30px,0)}to{transform:translate3d(-170px,140px,0)}}
+
+/* cursor aura */
+.aura{position:fixed;left:0;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.09);pointer-events:none;z-index:54;
+  transform:translate3d(var(--cx,50vw),var(--cy,50vh),0);transition:opacity .4s var(--ease)}
+.aura::after{content:"";position:absolute;inset:44px;border-radius:50%;border:1px solid rgba(255,255,255,.05)}
+
+/* scroll progress hairline */
+.progress{position:fixed;left:0;top:0;height:1px;width:100%;z-index:70;pointer-events:none;
+  background:rgba(255,255,255,.55);transform:scaleX(var(--prog,0));transform-origin:0 50%}
+
+/* word-level reveal */
+.word{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em}
+.word > i{display:inline-block;font-style:normal;transform:translate3d(0,115%,0) rotate(2deg);
+  transition:transform 1.05s cubic-bezier(.16,.84,.16,1);will-change:transform}
+.reveal-words.in .word > i,.word.in > i{transform:none}
+
+/* hero visual: constant float + cursor tilt */
+.hero-visual{animation:hero-float 8s ease-in-out infinite alternate!important;will-change:transform}
+@keyframes hero-float{from{transform:translate3d(-4px,2px,0) rotate(-.35deg)}to{transform:translate3d(6px,-20px,0) rotate(.35deg)}}
+.vf{transform:perspective(1200px) rotateX(calc(var(--my,0) * -4deg)) rotateY(calc(var(--mx,0) * 5deg));
+  transition:transform .4s cubic-bezier(.2,.7,.1,1)!important}
+
+/* magnetic buttons */
+.btn,.nav-cta,.tab{transition:transform .3s cubic-bezier(.2,.7,.1,1),background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)!important}
+
+/* sections hand off: each one drifts as it leaves */
+.sec{will-change:transform}
+.sec-h{will-change:transform}
+
+/* edge labels tick */
+.e-r{animation:e-r-flick 9s step-end infinite}
+@keyframes e-r-flick{0%,96%{opacity:1}97%{opacity:.35}98%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .aura,.progress{display:none}
+  .word > i{transform:none!important}
+}
+h1.in .word > i,.sec-h.in .word > i,.closing.in .word > i,.reveal-words.in .word > i{transform:none}
