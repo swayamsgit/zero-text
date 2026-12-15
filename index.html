@@ -33,8 +33,7 @@
     <h1>A tutor with no text on it.</h1>
     <p style="margin:26px 0 0"><a href="https://github.com/swayamsgit/zero-text/releases/download/apk-latest/app-debug.apk" style="display:inline-block;padding:15px 26px;background:#0B0D0E;color:#F4F1EA;text-decoration:none;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;border-radius:2px">Download the APK</a></p>
     <p style="margin:12px 0 0;font:11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;opacity:.55">Android 8.0 or newer · 64 MB · build of 15 December 2026 · no account</p>
-    <p class="deck">It watches you work. When you are about to go wrong it says so, before you ask,
-      and draws the correction on the work itself.</p>
+    <p class="deck">You ask it a question out loud about the thing in your hands. It answers by asking you one back, and draws the answer on your work while you watch.</p>
   </div>
   <div class="hero-foot">
     <a href="#work">Coding</a><a href="#work">Circuits</a><a href="#work">Answer scripts</a><a href="#work">Wiring a plug</a>
@@ -45,23 +44,23 @@
 <section id="intel">
   <div class="head"><span class="num">01</span><h2>The intelligence</h2></div>
   <ol class="behaviours">
-    <li><span class="i">01</span><div><b>It sees the work, not a screenshot.</b>
-      <p>It knows the difference between a step you took wrong and a step you have not taken yet.</p></div></li>
-    <li><span class="i">02</span><div><b>It is early.</b>
-      <p>It speaks before the mistake, not after it, which is the only moment a correction is worth anything.</p></div></li>
-    <li><span class="i">03</span><div><b>It is specific.</b>
-      <p>Not &ldquo;check your wiring&rdquo;: an arrow on the terminal you have not seated, a ring around the step you skipped.</p></div></li>
-    <li><span class="i">04</span><div><b>It keeps quiet.</b>
-      <p>Typing counts as thinking. Movement counts as working. It waits for the work to be still before it says a word.</p></div></li>
-    <li><span class="i">05</span><div><b>It speaks once.</b>
-      <p>Twelve seconds minimum between questions, and it does not make the same point twice.</p></div></li>
-    <li><span class="i">06</span><div><b>It asks. It does not answer.</b>
-      <p>You say what is wrong, because that is the only way you learn it.</p></div></li>
-    <li><span class="i">07</span><div><b>It never guesses.</b>
-      <p>If the work leaves the frame, the drawing stops and the orb goes dim.</p></div></li>
-    <li><span class="i">08</span><div><b>It talks in a sentence.</b>
-      <p>Not a paragraph. Your hands are full.</p></div></li>
-  </ol>
+<li><span class="i">01</span><div><b>It hears the question, not a menu.</b>
+<p>You ask out loud, in the middle of the work, about the thing in front of you. There is no search box, no dropdown, nothing to type.</p></div></li>
+<li><span class="i">02</span><div><b>It asks you back.</b>
+<p>The answer comes as a question that closes on the part you have not worked out yet. Saying it yourself is the point.</p></div></li>
+<li><span class="i">03</span><div><b>It draws on the work.</b>
+<p>Diagrams arrive as an arrow, a ring, a bracket, drawn in the surface's own coordinates, so the mark stays on the terminal you skipped while the phone drifts.</p></div></li>
+<li><span class="i">04</span><div><b>It knows what it is looking at.</b>
+<p>A hand landmarker follows your fingers and the tool. A quad tracks the sheet. The drawing lands on the object, not on a picture of the object.</p></div></li>
+<li><span class="i">05</span><div><b>It speaks while you work.</b>
+<p>Duplex voice, so you can cut in mid-sentence and it stops. Your hands never leave the bench.</p></div></li>
+<li><span class="i">06</span><div><b>It knows the step you are about to get wrong.</b>
+<p>The procedure has five steps and a known failure at each. That is one behaviour inside the loop, not the product.</p></div></li>
+<li><span class="i">07</span><div><b>It waits for you to be still.</b>
+<p>Typing counts as thinking, movement counts as working. It speaks when the work settles.</p></div></li>
+<li><span class="i">08</span><div><b>It never guesses.</b>
+<p>If the work leaves the frame the drawing stops. It will not point at something it cannot see.</p></div></li>
+</ol>
 </section>
 
 <section id="work">
@@ -95,6 +94,10 @@
 <section>
   <div class="head"><span class="num">03</span><h2>How it works</h2>
     <p class="sub">Nothing to set up. You prop the phone and go back to work.</p></div>
+  <div style="max-width:70ch;margin:0 0 34px">
+    <p style="margin:0 0 18px">Kotlin and Jetpack Compose. CameraX for the feed, MediaPipe's hand landmarker for the hand and the tool, Gemini Live for duplex voice. The model answers with diagrams as a JSON scene graph, and a Compose Canvas draws them over the camera preview in the surface's own coordinates. With no key, the phone's own speech engine asks the questions instead.</p>
+    <p style="margin:0"><b style="display:block;margin-bottom:8px">Why that is hard</b>Every other tutor hands you text, and text is the crutch that makes the rest of it easy. This one has to hear a question about an object it can see, work out what to ask back, and draw a diagram that stays pinned to that object while the view moves. None of that can be faked with a paragraph.</p>
+  </div>
   <div class="steps">
     <div class="step"><span class="i">01</span><p><b>Prop the phone</b> so it can see the work. No login, no account.</p></div>
     <div class="step"><span class="i">02</span><p><b>Four corner brackets</b> brighten when it has found the surface. That is the only sign it is ready.</p></div>
