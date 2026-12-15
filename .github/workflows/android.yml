@@ -18,7 +18,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        # The runner image already carries the SDK. setup-android@v3 started
+        # failing once Actions forced these actions onto Node 24, and the SDK
+        # it would install is already here.
+        run: |
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          test -d "$ANDROID_SDK_ROOT" || { echo "no SDK on this image"; exit 1; }
+          ls "$ANDROID_SDK_ROOT/platforms" | tail -5
+          ls "$ANDROID_SDK_ROOT/build-tools" | tail -3
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Assemble debug APK
