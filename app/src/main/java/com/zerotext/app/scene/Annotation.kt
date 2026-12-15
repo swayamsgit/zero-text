@@ -71,13 +71,14 @@ object AnnotationComposer {
                 anchor = AnchorRef.ScreenPlane(0.34f, lineV),
                 token = token,
                 widthU = 0.26f,
-                heightV = 0.03f,
+                heightV = 0.020f,
                 createdAtMs = nowMs
             )
         }
         // The rule sits under the statement, clear of the patch, and the pointer aims at the
-        // start of that rule rather than into the middle of the patch.
-        val ruleV = lineV + 0.026f
+        // start of that rule rather than into the middle of the patch. Half a line's spacing puts
+        // it in the gap below its own line instead of striking through the next one.
+        val ruleV = lineV + ruleGap(target, lineIndex, lineV)
         marks += Annotation(
             id = "pointer:$lineIndex",
             kind = MarkKind.POINTER,
@@ -110,9 +111,23 @@ object AnnotationComposer {
     }
 
     const val GUTTER_U = 0.035f
+
+    /** Half the distance to the next visible line, or a small default when the count is unknown. */
+    private fun ruleGap(target: ScreenTargetLike, lineIndex: Int, lineV: Float): Float {
+        val count = target.lineCount
+        if (count > 1 && lineIndex + 1 < count) {
+            val next = target.lineV(lineIndex + 1)
+            val spacing = next - lineV
+            if (spacing > 0.0005f) return spacing * 0.55f
+        }
+        return 0.011f
+    }
 }
 
 /** The bit of a screen target the composer needs, so it can be tested without Android. */
 interface ScreenTargetLike {
     fun lineV(lineIndex: Int): Float
+
+    /** How many lines are visible. Zero when the caller does not know, and then a default gap is used. */
+    val lineCount: Int get() = 0
 }

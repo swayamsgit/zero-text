@@ -108,13 +108,30 @@ lives in `app/src/debug` only and is not compiled into a release APK.
 
 Nothing but the camera feed, a set of corner brackets, one small orb, and diagrams.
 
-- **Corner brackets** brighten when a laptop screen is locked. That is the only indication that
-  the overlay has something to hold on to.
-- **The orb** is the entire status vocabulary: a slow breath (listening), a sweeping arc
-  (thinking), a faster brighter arc (speaking), a dim still ring (it has something to say and is
-  waiting for you to stop typing, or the screen is not in frame).
+The frame is treated as film rather than as a sensor dump: the shadows are cooled, a warm pool sits
+over the work, the corners roll off, and a fine grain moves over the whole image (`ui/Film.kt`).
+It is plain alpha over the preview, so it costs one pass and changes nothing the app reads.
+
+- **Corner brackets** are the lock. When the app first finds the screen, four brackets fly in from
+  outside the frame and snap onto the corners it actually tracked, one line of light traces the edge
+  once, then they settle to a slow breath, each corner a little out of phase. They dim and retract
+  when the target is lost. They are drawn from the same tracked quad the marks use, so what they
+  bracket is exactly what the overlay is holding on to.
+- **While it reads the screen** a band of light travels down the locked area once every 2.6 seconds.
+  It only appears while the session is thinking, and it is the only sign that a frame is being
+  looked at.
+- **The orb** is the entire status vocabulary, drawn as light rather than as a glyph: a warm core
+  with a hot centre, a halo it throws, and a contact shadow under it so it sits on the glass with
+  some weight. A slow breath (listening), a quarter of light sweeping around the core with a tail
+  behind it (thinking), the same sweep faster and brighter with rings leaving it on the voice's
+  rhythm (speaking), an ember (it has something to say and is waiting for you to stop typing, or the
+  screen is not in frame). Every state change lands with a ring, so the surface moves between them
+  instead of cutting.
 - **The annotation language** is the interface. Four mark types, one hierarchy, all placed in the
-  screen's own coordinates so they stay on their token as the camera drifts:
+  screen's own coordinates so they stay on their token as the camera drifts. Every mark is drawn as
+  light on glass: a soft aura under the shape, a short bloom when it arrives (it grows into place
+  instead of popping), a slow breath while it is held, and a fade when it leaves. The pointer and the
+  rule fade out at the ends and are brightest where they point, and the patch throws its own colour.
 
   | Mark | Weight | What it is |
   | --- | --- | --- |

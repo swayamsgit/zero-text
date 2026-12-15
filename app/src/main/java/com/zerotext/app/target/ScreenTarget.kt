@@ -19,7 +19,7 @@ data class ScreenTarget(
     val confidence: Float = 0f,
     val codeTop: Float = 0.12f,
     val codeBottom: Float = 0.92f,
-    val lineCount: Int = 40,
+    override val lineCount: Int = 40,
     val imageWidth: Int = 0,
     val imageHeight: Int = 0,
     /** True when the code area is dark, so marks are drawn in paper instead of ink. */

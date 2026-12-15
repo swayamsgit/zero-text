@@ -77,6 +77,15 @@ fun LiveScreen(
             }
         )
 
+        // The grade, the grain and the lock-on reticle sit between the camera and the marks, so
+        // the frame reads as shot rather than captured, and the marks still own the top layer.
+        FilmSurface(
+            frame = frame,
+            target = target,
+            modifier = Modifier.fillMaxSize(),
+            scanning = orbState == OrbState.THINKING
+        )
+
         SceneOverlay(
             graph = scene,
             frame = frame,
@@ -92,12 +101,14 @@ fun LiveScreen(
             modifier = Modifier.fillMaxSize()
         )
 
+        // The orb draws as light with a halo and a contact shadow, so its canvas is bigger than
+        // the light itself: 96dp of room for a core about 12dp across.
         StatusOrb(
             state = orbState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 26.dp)
-                .size(26.dp)
+                .padding(bottom = 12.dp)
+                .size(96.dp)
         )
 
         if (!permissionsGranted) {
