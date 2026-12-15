@@ -88,4 +88,15 @@ class InterruptionPolicyTest {
         val buffer = ByteArray(16) { 7 }
         assertEquals(0f, FrameStability.meanAbsDiff(buffer, buffer.copyOf()), 0.0001f)
     }
+
+    @Test
+    fun `the floor alone holds a question that arrives too soon`() {
+        val policy = InterruptionPolicy(staticWindowMs = 2_500, cooldownMs = 12_000, maxTargetAgeMs = 3_000)
+        val tooSoon = policy.cooldownHolds(nowMs = 20_000, lastSpokeAtMs = 11_000)
+        assertFalse(tooSoon.shouldSpeak)
+        assertTrue(tooSoon.reason, tooSoon.reason.contains("floor"))
+
+        val allowed = policy.cooldownHolds(nowMs = 23_500, lastSpokeAtMs = 11_000)
+        assertTrue(allowed.shouldSpeak)
+    }
 }

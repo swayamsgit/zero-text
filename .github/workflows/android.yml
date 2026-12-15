@@ -20,8 +20,7 @@ jobs:
           java-version: '17'
       - name: Android SDK
         # The runner image already carries the SDK. setup-android@v3 started
-        # failing once Actions forced these actions onto Node 24, and the SDK
-        # it would install is already here.
+        # failing once Actions forced these actions onto Node 24.
         run: |
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           test -d "$ANDROID_SDK_ROOT" || { echo "no SDK on this image"; exit 1; }
@@ -48,7 +47,7 @@ jobs:
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk.sha256"
           gh release view apk-latest >/dev/null 2>&1 || \
             gh release create apk-latest --title "Zero-Text · the phone build" \
-              --notes "The debug build, for installing on a phone. No API keys are compiled into it: the app falls back to the on-device voice and asks for a key in settings."
+              --notes "The debug build, for installing on a phone. No API keys are compiled into it: with no key the app uses the on-device voice."
           gh release upload apk-latest "$APK" --clobber
           gh release upload apk-latest "$RUNNER_TEMP/apk.sha256" --clobber
           {

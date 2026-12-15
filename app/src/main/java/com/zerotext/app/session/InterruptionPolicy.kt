@@ -30,6 +30,19 @@ class InterruptionPolicy(
         val shouldSpeak: Boolean get() = decision == Decision.SPEAK
     }
 
+    /**
+     * The floor on its own: the promise that the tutor never speaks twice inside [cooldownMs],
+     * whatever else is happening. Used for questions that matter enough to be spoken even while
+     * the code is moving, which still must not stack on top of each other.
+     */
+    fun cooldownHolds(nowMs: Long, lastSpokeAtMs: Long): Verdict {
+        val since = nowMs - lastSpokeAtMs
+        if (since < cooldownMs) {
+            return Verdict(Decision.STAY_QUIET, "just spoke (" + since + "ms ago, floor is " + cooldownMs + "ms)")
+        }
+        return Verdict(Decision.SPEAK, "past the " + cooldownMs + "ms floor")
+    }
+
     fun evaluate(input: Input): Verdict {
         if (!input.sessionActive) return Verdict(Decision.STAY_QUIET, "session idle")
         if (!input.targetPresent) return Verdict(Decision.STAY_QUIET, "screen not found")

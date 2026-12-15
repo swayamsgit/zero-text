@@ -33,6 +33,7 @@ import com.zerotext.app.voice.LiveFunctionCall
 import com.zerotext.app.voice.VoiceSession
 import com.zerotext.app.vision.FrameBridge
 import com.zerotext.app.vision.LumaSampler
+import com.zerotext.app.vision.QuadLuma
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -126,8 +127,11 @@ class CoachEngine(
     private var lastReviewRequestAt = 0L
     private var defectPresent = false
     private val pendingToolResults = ArrayList<Pair<LiveFunctionCall, String>>(4)
+    /** A question that arrived inside the twelve second floor, waiting for the floor to pass. */
+    private var pendingAsk: String? = null
     private var toolFlushJob: Job? = null
     @Volatile private var meanLuma = 0.3f
+    @Volatile private var lastLuma: ByteArray = ByteArray(0)
     @Volatile private var frameWidth = 0
     @Volatile private var frameHeight = 0
 
@@ -194,11 +198,14 @@ class CoachEngine(
         tracker?.submit(bitmap, timestampMs)
         val now = System.currentTimeMillis()
         val luma = LumaSampler.sample(bitmap)
+        lastLuma = luma
         stability.observe(luma, now)
+        flushPendingAsk()
         var mean = 0L
         for (value in luma) mean += (value.toInt() and 0xFF)
         meanLuma = if (luma.isEmpty()) 0f else (mean.toFloat() / luma.size) / 255f
-        _target.value = targetTracker.current(now)?.copy(darkSurface = meanLuma < 0.45f)
+        val current = targetTracker.current(now)
+        _target.value = current?.copy(darkSurface = surfaceIsDark(current.corners))
         if (voice.isLive) {
             val jpeg = frameBridge.maybeEncode(bitmap)
             if (jpeg != null) {
@@ -206,6 +213,23 @@ class CoachEngine(
                 voice.sendFrame(jpeg)
             }
         }
+    }
+
+    /**
+     * Dark paper or light paper?
+     *
+     * The whole-frame average answers the wrong question: a bright editor on a desk in a dark
+     * room averages dark, so the overlay picks pale ink and draws white on white. Once the screen
+     * has been found, the paper itself decides.
+     */
+    private fun surfaceIsDark(corners: List<Vec>?): Boolean {
+        val inside = if (corners != null && corners.size == 4) {
+            QuadLuma.meanInside(lastLuma, LumaSampler.WIDTH, LumaSampler.HEIGHT, corners)
+        } else {
+            QuadLuma.NO_SAMPLES
+        }
+        val basis = if (inside > QuadLuma.NO_SAMPLES) inside else meanLuma
+        return basis < 0.45f
     }
 
     // ---------------------------------------------------------------- tool calls
@@ -272,7 +296,7 @@ class CoachEngine(
             lineCount = args.optInt("line_count", 40),
             imageWidth = frameWidth,
             imageHeight = frameHeight,
-            darkSurface = meanLuma < 0.45f,
+            darkSurface = surfaceIsDark(corners),
             observedAtMs = System.currentTimeMillis()
         )
         val now = System.currentTimeMillis()
@@ -367,10 +391,9 @@ class CoachEngine(
         for (effect in effects) {
             when (effect) {
                 is CoachEffect.Ask -> {
-                    // A step change is worth saying even if the code was moving a moment ago.
-                    voice.ask(effect.text)
-                    lastSpokeAt = System.currentTimeMillis()
-                    appendLog("ask [" + effect.kind + "] " + effect.stepId)
+                    // A step change is worth saying even if the code was moving a moment ago, but
+                    // never inside the floor, so it is held rather than stacked or dropped.
+                    askWithFloor(effect.text, "step " + effect.kind + " " + effect.stepId)
                 }
                 is CoachEffect.Warn -> {
                     val gate = gateSpeech(effect.mode)
@@ -390,8 +413,10 @@ class CoachEngine(
                 }
                 is CoachEffect.Completed -> {
                     appendLog("review complete")
-                    voice.ask("You are through the passes. What would you expect to see when this runs?")
-                    lastSpokeAt = System.currentTimeMillis()
+                    askWithFloor(
+                        "You are through the passes. What would you expect to see when this runs?",
+                        "review complete"
+                    )
                 }
             }
         }
@@ -416,6 +441,37 @@ class CoachEngine(
         val marks = AnnotationComposer.forDefect(target, lineIndex, defectId, token, relatedLine, now, override)
         annotationSet.submit(marks, now)
         appendLog("marks: " + marks.joinToString(",") { it.kind.name })
+    }
+
+    /**
+     * Speaks a question that matters regardless of what the code is doing, but never inside the
+     * twelve second floor. If it lands too soon it is held and spoken the moment the floor passes,
+     * so the tutor stays quiet without losing the question.
+     */
+    private fun askWithFloor(text: String, reason: String) {
+        val now = System.currentTimeMillis()
+        val verdict = policy.cooldownHolds(now, lastSpokeAt)
+        if (verdict.shouldSpeak) {
+            pendingAsk = null
+            voice.ask(text)
+            lastSpokeAt = now
+            appendLog("ask " + reason + ": " + verdict.reason)
+        } else {
+            pendingAsk = text
+            appendLog("held " + reason + ": " + verdict.reason)
+        }
+    }
+
+    /** Speaks a held question once the floor allows it. Called every camera frame, which is cheap. */
+    private fun flushPendingAsk() {
+        val text = pendingAsk ?: return
+        val now = System.currentTimeMillis()
+        val verdict = policy.cooldownHolds(now, lastSpokeAt)
+        if (!verdict.shouldSpeak) return
+        pendingAsk = null
+        voice.ask(text)
+        lastSpokeAt = now
+        appendLog("held question spoken: " + verdict.reason)
     }
 
     /** Applies the interruption rule for procedures that watch a screen. */
@@ -511,7 +567,15 @@ class CoachEngine(
                     codeBottom = 0.86f,
                     lineCount = 40,
                     imageWidth = width,
-                    imageHeight = height
+                    imageHeight = height,
+                    // Pale marks on a bright scene are invisible, so the demo reads the paper it is
+                    // drawing on rather than assuming a dark editor.
+                    darkSurface = surfaceIsDark(
+                        listOf(
+                            Vec(0.10f, 0.10f), Vec(0.90f, 0.10f),
+                            Vec(0.90f, 0.90f), Vec(0.10f, 0.90f)
+                        )
+                    )
                 ),
                 System.currentTimeMillis()
             )

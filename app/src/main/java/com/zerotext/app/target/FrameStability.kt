@@ -10,7 +10,11 @@ package com.zerotext.app.target
  */
 class FrameStability(
     private val threshold: Float = 0.012f,
-    private val initialChangeAtMs: Long = 0L
+    private val initialChangeAtMs: Long = 0L,
+    /** Share of pixels that must change a lot before the frame counts as moving. */
+    private val pixelFractionThreshold: Float = 0.0015f,
+    /** How much a single pixel must change, in levels out of 255, to count as changed. */
+    private val pixelLevel: Int = 10
 ) {
 
     private var previous: ByteArray? = null
@@ -21,8 +25,13 @@ class FrameStability(
         val before = previous
         previous = luma.copyOf()
         if (before == null || before.size != luma.size) return false
+        // Two signals, because typing and camera drift look nothing alike. A mean difference
+        // catches the whole picture shifting; a typed character moves a handful of pixels a lot
+        // and barely moves the mean at all, which is why the app used to speak while he typed.
         val difference = meanAbsDiff(before, luma)
-        if (difference > threshold) {
+        val moved = difference > threshold ||
+            changedFraction(before, luma, pixelLevel) > pixelFractionThreshold
+        if (moved) {
             lastChangeAtMs = nowMs
             return true
         }
@@ -37,6 +46,16 @@ class FrameStability(
     }
 
     companion object {
+        /** Share of pixels that changed by more than [level] levels, in 0..1. */
+        fun changedFraction(a: ByteArray, b: ByteArray, level: Int = 10): Float {
+            if (a.isEmpty() || a.size != b.size) return 0f
+            var changed = 0
+            for (i in a.indices) {
+                if (kotlin.math.abs(a[i].toInt() - b[i].toInt()) > level) changed++
+            }
+            return changed.toFloat() / a.size
+        }
+
         /** Mean absolute difference of two same-sized luma buffers, in 0..1. */
         fun meanAbsDiff(a: ByteArray, b: ByteArray): Float {
             if (a.isEmpty() || a.size != b.size) return 0f
