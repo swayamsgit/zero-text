@@ -52,6 +52,7 @@ class VoiceSession(
     private val capture = AudioCapture(scope) { chunk -> onMicChunk(chunk) }
     private val playback = AudioPlayback()
     private val tts = TtsFallback(context, procedure.spokenLanguage)
+    private val toneCue = ToneCue(scope)
     private var client: GeminiLiveClient? = null
     private var resumptionHandle: String? = null
     private val attemptCount = AtomicInteger(0)
@@ -167,6 +168,8 @@ class VoiceSession(
         if (_state.value.mode == Mode.LIVE && current != null) {
             current.sendText("Ask the learner this and nothing else: " + text)
         } else {
+            // The cue is what makes the offline voice unmistakable: two tones, then the question.
+            toneCue.play()
             tts.speak(text)
         }
     }
@@ -195,8 +198,12 @@ class VoiceSession(
         prompt("Report the screen corners now with report_screen, and the code block bounds and line count.")
     }
 
-    fun requestReview() {
-        prompt("Look at the visible code now and call report_line_defect for the current pass. If it looks clean, report satisfied true.")
+    fun requestReview(phaseId: String) {
+        prompt(
+            "Look at the visible code now. The current pass is " + phaseId +
+                ". Call report_line_defect with phase " + phaseId +
+                ", the line that is wrong and the defect, or satisfied true if that pass looks clean."
+        )
     }
 
     fun sendFrame(jpeg: ByteArray) {

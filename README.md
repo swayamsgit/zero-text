@@ -97,6 +97,10 @@ place code text appears is inside a patch, which is a replacement of the content
 rather than the app talking about itself. If a model tries to put a label into a diagram, the
 parser counts it and drops it.
 
+**Telling the offline voice apart:** whenever the live session is not up, a two-tone cue plays
+before each question. That is deliberate: the fallback should be unmistakable in the first second,
+not something you mistake for a bad connection to the good voice.
+
 **Showing the language without a key:** double-tap anywhere on the preview. That runs the scripted
 correction (a stand-in screen, a patch on a line, a pointer, a rule, a bracket, a connector, and the
 question spoken out loud), which is the fastest way to see the marks on the glass before any key
@@ -138,7 +142,10 @@ The model reports the four corners of the laptop screen as it sees them in the f
 from the top-left, plus where the code block starts and ends inside that screen and how many lines
 are visible. From those corners the app builds a projective map from the unit square to the
 photographed quad (`target/Homography.kt`). A code line is addressed as a position in that unit
-square: `v = codeTop + (lineIndex + 0.5) / lineCount * (codeBottom - codeTop)`. So a mark is
+square: `v = codeTop + (lineIndex + 0.5) / lineCount * (codeBottom - codeTop)`, or straight from
+`line_fraction` when the model can point at the line more reliably than it can count lines. A
+reported position is clamped to the code block, and a defect reported with confidence below 0.45
+draws no marks and is logged instead, so a guess never lands on the wrong line. So a mark is
 expressed as `(u, v)` in screen coordinates, and it lands on the line no matter where the phone is.
 
 Corner observations arrive far more slowly than camera frames, so `TargetTracker` blends each new

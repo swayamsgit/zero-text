@@ -58,10 +58,11 @@ object AnnotationComposer {
         defectId: String,
         token: String?,
         relatedLineIndex: Int?,
-        nowMs: Long
+        nowMs: Long,
+        lineVOverride: Float? = null
     ): List<Annotation> {
         val marks = ArrayList<Annotation>(5)
-        val lineV = target.lineV(lineIndex)
+        val lineV = lineVOverride ?: target.lineV(lineIndex)
 
         if (!token.isNullOrBlank()) {
             marks += Annotation(
@@ -74,17 +75,20 @@ object AnnotationComposer {
                 createdAtMs = nowMs
             )
         }
+        // The rule sits under the statement, clear of the patch, and the pointer aims at the
+        // start of that rule rather than into the middle of the patch.
+        val ruleV = lineV + 0.026f
         marks += Annotation(
             id = "pointer:$lineIndex",
             kind = MarkKind.POINTER,
-            anchor = AnchorRef.ScreenPlane(0.30f, lineV),
+            anchor = AnchorRef.ScreenPlane(0.06f, ruleV),
             createdAtMs = nowMs
         )
         marks += Annotation(
             id = "rule:$lineIndex",
             kind = MarkKind.RULE,
-            anchor = AnchorRef.ScreenPlane(0.06f, lineV + 0.012f),
-            widthU = 0.88f,
+            anchor = AnchorRef.ScreenPlane(0.06f, ruleV),
+            widthU = 0.86f,
             createdAtMs = nowMs
         )
         marks += Annotation(

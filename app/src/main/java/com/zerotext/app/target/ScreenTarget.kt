@@ -22,6 +22,8 @@ data class ScreenTarget(
     val lineCount: Int = 40,
     val imageWidth: Int = 0,
     val imageHeight: Int = 0,
+    /** True when the code area is dark, so marks are drawn in paper instead of ink. */
+    val darkSurface: Boolean = true,
     val observedAtMs: Long = 0L
 ) : ScreenTargetLike {
     val valid: Boolean
@@ -47,6 +49,16 @@ data class ScreenTarget(
         val clamped = lineIndex.coerceIn(0, count - 1)
         val fraction = (clamped + 0.5f) / count
         return codeTop + (codeBottom - codeTop) * fraction
+    }
+
+    /**
+     * Position from a fraction inside the code block (0 at the top line, 1 at the bottom), for
+     * models that can point at the line rather than count it. Clamped to the block, so a bad
+     * number lands at an edge instead of in the toolbar.
+     */
+    fun lineVFromFraction(fraction: Float): Float {
+        val clamped = fraction.coerceIn(0f, 1f)
+        return codeTop + (codeBottom - codeTop) * clamped
     }
 
     /** Convenience: the two ends of an underline under a line. */

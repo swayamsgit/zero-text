@@ -187,6 +187,7 @@ class CodeReviewProcedure : ProcedureDefinition {
                 "phase": { "type": "STRING", "description": "read_shape, check_values, check_flow, check_edges or final_pass." },
                 "satisfied": { "type": "BOOLEAN", "description": "True only when this pass looks clean." },
                 "line_index": { "type": "INTEGER", "description": "Zero-based index of the line within the visible code block." },
+                "line_fraction": { "type": "NUMBER", "description": "Where the line sits inside the visible code block: 0 at the top line, 1 at the bottom. Use this when you can see the position more reliably than you can count lines." },
                 "corrected_token": { "type": "STRING", "description": "The corrected token to show inside the patch, for example a fixed identifier or call. Short: a token, not a sentence." },
                 "related_line_index": { "type": "INTEGER", "description": "Another visible line this one depends on, when a connector should be drawn between them." },
                 "defects": {

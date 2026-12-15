@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -43,13 +44,15 @@ fun AnnotationOverlay(
         val geometry = ViewGeometry(size.width, size.height, imageWidth, imageHeight, false)
         if (!geometry.usable) return@Canvas
 
-        for (annotation in annotations) {
+        val surfaceInk = if (target?.darkSurface == false) Palette.INK else Palette.PAPER
+        // Draw in weight order so the patch always ends up on top.
+        for (annotation in annotations.sortedBy { it.kind.rank }) {
             when (annotation.kind) {
                 MarkKind.PATCH -> drawPatch(annotation, frame, target, geometry, measurer)
-                MarkKind.POINTER -> drawPointer(annotation, frame, target, geometry)
-                MarkKind.RULE -> drawRule(annotation, frame, target, geometry)
-                MarkKind.BRACKET -> drawBracket(annotation, frame, target, geometry)
-                MarkKind.CONNECTOR -> drawConnector(annotation, frame, target, geometry)
+                MarkKind.POINTER -> drawPointer(annotation, frame, target, geometry, surfaceInk)
+                MarkKind.RULE -> drawRule(annotation, frame, target, geometry, surfaceInk)
+                MarkKind.BRACKET -> drawBracket(annotation, frame, target, geometry, surfaceInk)
+                MarkKind.CONNECTOR -> drawConnector(annotation, frame, target, geometry, surfaceInk)
             }
         }
     }
@@ -62,10 +65,46 @@ private fun DrawScope.drawPatch(
     geometry: ViewGeometry,
     measurer: TextMeasurer
 ) {
-    val halfU = annotation.widthU / 2f
+    val v = annotation.anchor.v
+
+    // How many pixels one unit of u is worth at this line, so the patch can be widened to fit a
+    // long token instead of shrinking the token until it is unreadable.
+    val screenLeft = AnchorResolver.resolve(AnchorRef.ScreenPlane(0f, v), frame, geometry, target) ?: return
+    val screenRight = AnchorResolver.resolve(AnchorRef.ScreenPlane(1f, v), frame, geometry, target) ?: return
+    val screenWidthPx = kotlin.math.abs(screenRight.x - screenLeft.x)
+    if (screenWidthPx <= 0f) return
+
+    val topProbe = AnchorResolver.resolve(AnchorRef.ScreenPlane(0.5f, v - annotation.heightV / 2f), frame, geometry, target) ?: return
+    val bottomProbe = AnchorResolver.resolve(AnchorRef.ScreenPlane(0.5f, v + annotation.heightV / 2f), frame, geometry, target) ?: return
+    val heightPx = kotlin.math.abs(bottomProbe.y - topProbe.y)
+    if (heightPx <= 0f) return
+
+    val token = annotation.token
+    var widthU = annotation.widthU
+    var fontSizePx = heightPx * 0.62f
+    var layout: TextLayoutResult? = null
+
+    if (!token.isNullOrBlank()) {
+        layout = measurer.measure(
+            AnnotatedString(token),
+            style = TextStyle(color = Color.White, fontSize = fontSizePx.toSp(), fontFamily = FontFamily.Monospace)
+        )
+        val needed = layout.size.width / 0.9f
+        widthU = (needed / screenWidthPx).coerceIn(annotation.widthU, MAX_PATCH_WIDTH_U)
+        if (needed > screenWidthPx * widthU) {
+            // Still too wide for the widest patch allowed: shrink, but not into illegibility.
+            val scale = (screenWidthPx * widthU * 0.92f) / layout.size.width
+            fontSizePx = (fontSizePx * scale).coerceAtLeast(heightPx * 0.45f)
+            layout = measurer.measure(
+                AnnotatedString(token),
+                style = TextStyle(color = Color.White, fontSize = fontSizePx.toSp(), fontFamily = FontFamily.Monospace)
+            )
+        }
+    }
+
+    val halfU = widthU / 2f
     val halfV = annotation.heightV / 2f
     val u = annotation.anchor.u
-    val v = annotation.anchor.v
     val topLeft = AnchorResolver.resolve(AnchorRef.ScreenPlane(u - halfU, v - halfV), frame, geometry, target) ?: return
     val topRight = AnchorResolver.resolve(AnchorRef.ScreenPlane(u + halfU, v - halfV), frame, geometry, target) ?: return
     val bottomRight = AnchorResolver.resolve(AnchorRef.ScreenPlane(u + halfU, v + halfV), frame, geometry, target) ?: return
@@ -80,45 +119,24 @@ private fun DrawScope.drawPatch(
     }
     drawPath(path, Palette.PATCH)
 
-    val token = annotation.token ?: return
-    val heightPx = (bottomLeft.y - topLeft.y)
-    val widthPx = (topRight.x - topLeft.x)
-    if (heightPx <= 0f || widthPx <= 0f) return
-
-    var fontSizePx = heightPx * 0.62f
-    var layout = measurer.measure(
-        AnnotatedString(token),
-        style = TextStyle(
-            color = Color.White,
-            fontSize = fontSizePx.toSp(),
-            fontFamily = FontFamily.Monospace
-        )
-    )
-    if (layout.size.width > widthPx * 0.92f) {
-        fontSizePx *= (widthPx * 0.92f) / layout.size.width
-        layout = measurer.measure(
-            AnnotatedString(token),
-            style = TextStyle(
-                color = Color.White,
-                fontSize = fontSizePx.toSp(),
-                fontFamily = FontFamily.Monospace
-            )
-        )
-    }
+    val text = layout ?: return
     val centreX = (topLeft.x + bottomRight.x) / 2f
     val centreY = (topLeft.y + bottomRight.y) / 2f
     drawText(
-        textLayoutResult = layout,
-        topLeft = Offset(centreX - layout.size.width / 2f, centreY - layout.size.height / 2f)
+        textLayoutResult = text,
+        topLeft = Offset(centreX - text.size.width / 2f, centreY - text.size.height / 2f)
     )
 }
+
+private const val MAX_PATCH_WIDTH_U = 0.52f
 
 /** A thin ink line entering from the nearest frame edge, ending in a small square head. */
 private fun DrawScope.drawPointer(
     annotation: Annotation,
     frame: HandFrame?,
     target: ScreenTarget?,
-    geometry: ViewGeometry
+    geometry: ViewGeometry,
+    ink: Color
 ) {
     val resolved = AnchorResolver.resolve(annotation.anchor, frame, geometry, target) ?: return
     val end = Offset(resolved.x, resolved.y)
@@ -129,7 +147,7 @@ private fun DrawScope.drawPointer(
         (size.height - end.y) to Offset(end.x, size.height)
     )
     val start = distances.minByOrNull { it.first }?.second ?: return
-    val stroke = Palette.INK
+    val stroke = ink
     drawLine(stroke, start, end, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
     val head = 4.dp.toPx()
     drawRect(
@@ -144,7 +162,8 @@ private fun DrawScope.drawRule(
     annotation: Annotation,
     frame: HandFrame?,
     target: ScreenTarget?,
-    geometry: ViewGeometry
+    geometry: ViewGeometry,
+    ink: Color
 ) {
     val start = AnchorResolver.resolve(annotation.anchor, frame, geometry, target) ?: return
     val end = AnchorResolver.resolve(
@@ -152,7 +171,7 @@ private fun DrawScope.drawRule(
         frame, geometry, target
     ) ?: return
     drawLine(
-        color = Palette.INK,
+        color = ink,
         start = Offset(start.x, start.y),
         end = Offset(end.x, end.y),
         strokeWidth = Palette.RULE_DP.dp.toPx(),
@@ -165,18 +184,19 @@ private fun DrawScope.drawBracket(
     annotation: Annotation,
     frame: HandFrame?,
     target: ScreenTarget?,
-    geometry: ViewGeometry
+    geometry: ViewGeometry,
+    ink: Color
 ) {
     val corner = AnchorResolver.resolve(annotation.anchor, frame, geometry, target) ?: return
     val top = AnchorResolver.resolve(
-        AnchorRef.ScreenPlane(annotation.anchor.u, annotation.anchor.v - 0.014f),
+        AnchorRef.ScreenPlane(annotation.anchor.u, annotation.anchor.v - 0.009f),
         frame, geometry, target
     ) ?: return
     val right = AnchorResolver.resolve(
-        AnchorRef.ScreenPlane(annotation.anchor.u + 0.014f, annotation.anchor.v),
+        AnchorRef.ScreenPlane(annotation.anchor.u + 0.012f, annotation.anchor.v),
         frame, geometry, target
     ) ?: return
-    val stroke = Palette.QUIET
+    val stroke = ink.copy(alpha = 0.6f)
     val width = Palette.QUIET_STROKE_DP.dp.toPx()
     drawLine(stroke, Offset(corner.x, top.y), Offset(corner.x, corner.y), strokeWidth = width, cap = StrokeCap.Butt)
     drawLine(stroke, Offset(corner.x, corner.y), Offset(right.x, corner.y), strokeWidth = width, cap = StrokeCap.Butt)
@@ -187,7 +207,8 @@ private fun DrawScope.drawConnector(
     annotation: Annotation,
     frame: HandFrame?,
     target: ScreenTarget?,
-    geometry: ViewGeometry
+    geometry: ViewGeometry,
+    ink: Color
 ) {
     val other = annotation.to ?: return
     val from = AnchorResolver.resolve(annotation.anchor, frame, geometry, target) ?: return
@@ -201,7 +222,7 @@ private fun DrawScope.drawConnector(
     }
     drawPath(
         path = path,
-        color = Palette.QUIET,
+        color = ink.copy(alpha = 0.6f),
         style = Stroke(
             width = Palette.QUIET_STROKE_DP.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f))

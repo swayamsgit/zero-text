@@ -19,11 +19,15 @@ object Palette {
     /** Quiet marks, used when something is present but not the thing being pointed at. */
     val QUIET = Color(0x9914181B)
 
+    /** Paper: the same marks on a light editor theme. Chosen from the frame's luminance. */
+    val PAPER = Color(0xFFF2F5F7)
+
     const val STROKE_DP = 2.5f
     const val QUIET_STROKE_DP = 1.25f
     const val RULE_DP = 2f
 
     const val INK_HEX = "#14181B"
+    const val PAPER_HEX = "#F2F5F7"
     const val QUIET_HEX = "#9914181B"
     const val PATCH_HEX = "#FF5A1F"
 }

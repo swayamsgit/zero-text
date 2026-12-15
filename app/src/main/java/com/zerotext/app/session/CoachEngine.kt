@@ -118,6 +118,7 @@ class CoachEngine(
     private var lastScreenRequestAt = 0L
     private var lastReviewRequestAt = 0L
     private var defectPresent = false
+    @Volatile private var meanLuma = 0.3f
     @Volatile private var frameWidth = 0
     @Volatile private var frameHeight = 0
 
@@ -169,8 +170,12 @@ class CoachEngine(
         frameHeight = bitmap.height
         tracker.submit(bitmap, timestampMs)
         val now = System.currentTimeMillis()
-        stability.observe(LumaSampler.sample(bitmap), now)
-        _target.value = targetTracker.current(now)
+        val luma = LumaSampler.sample(bitmap)
+        stability.observe(luma, now)
+        var mean = 0L
+        for (value in luma) mean += (value.toInt() and 0xFF)
+        meanLuma = if (luma.isEmpty()) 0f else (mean.toFloat() / luma.size) / 255f
+        _target.value = targetTracker.current(now)?.copy(darkSurface = meanLuma < 0.45f)
         if (voice.isLive) {
             val jpeg = frameBridge.maybeEncode(bitmap)
             if (jpeg != null) {
@@ -218,6 +223,7 @@ class CoachEngine(
             lineCount = args.optInt("line_count", 40),
             imageWidth = frameWidth,
             imageHeight = frameHeight,
+            darkSurface = meanLuma < 0.45f,
             observedAtMs = System.currentTimeMillis()
         )
         val now = System.currentTimeMillis()
@@ -240,6 +246,7 @@ class CoachEngine(
         val lineIndex = if (args.has("line_index")) args.optInt("line_index", -1) else -1
         val correctedToken = args.optString("corrected_token", "").takeIf { it.isNotBlank() }
         val relatedLine = if (args.has("related_line_index")) args.optInt("related_line_index", -1) else -1
+        val lineFraction = if (args.has("line_fraction")) args.optDouble("line_fraction", -1.0).toFloat() else -1f
         val failures = ArrayList<FailureMode>()
         val array = if (args.has("defects")) args.optJSONArray("defects") else args.optJSONArray("failures")
         array?.let {
@@ -257,12 +264,18 @@ class CoachEngine(
         defectLine = if (lineIndex >= 0) lineIndex else null
 
         if (failures.isNotEmpty() && lineIndex >= 0) {
-            composeAnnotations(
-                lineIndex = lineIndex,
-                defectId = failures.first().id,
-                token = correctedToken,
-                relatedLine = if (relatedLine >= 0) relatedLine else null
-            )
+            val confident = confidence <= 0f || confidence >= MIN_DEFECT_CONFIDENCE
+            if (confident) {
+                composeAnnotations(
+                    lineIndex = lineIndex,
+                    defectId = failures.first().id,
+                    token = correctedToken,
+                    relatedLine = if (relatedLine >= 0) relatedLine else null,
+                    lineFraction = if (lineFraction in 0f..1f) lineFraction else null
+                )
+            } else {
+                appendLog("low confidence " + confidence + ", marks held back")
+            }
         }
         appendLog("vision: " + phase + " line=" + lineIndex + " defects=" + failures.map { it.id })
 
@@ -341,7 +354,8 @@ class CoachEngine(
         lineIndex: Int,
         defectId: String,
         token: String?,
-        relatedLine: Int?
+        relatedLine: Int?,
+        lineFraction: Float? = null
     ) {
         val target = _target.value
         if (target == null || !target.valid) {
@@ -349,7 +363,8 @@ class CoachEngine(
             return
         }
         val now = System.currentTimeMillis()
-        val marks = AnnotationComposer.forDefect(target, lineIndex, defectId, token, relatedLine, now)
+        val override = lineFraction?.let { target.lineVFromFraction(it) }
+        val marks = AnnotationComposer.forDefect(target, lineIndex, defectId, token, relatedLine, now, override)
         annotationSet.submit(marks, now)
         appendLog("marks: " + marks.joinToString(",") { it.kind.name })
     }
@@ -528,7 +543,7 @@ class CoachEngine(
                 }
                 if (now - lastReportAt > REVIEW_REQUEST_MS && now - lastReviewRequestAt > REVIEW_REQUEST_MS) {
                     lastReviewRequestAt = now
-                    voice.requestReview()
+                    voice.requestReview(machine.state().stepId)
                     appendLog("asked for a review")
                 }
             }
@@ -549,5 +564,6 @@ class CoachEngine(
         private const val ANNOTATION_TICK_MS = 120L
         private const val SCREEN_REQUEST_MS = 2_500L
         private const val REVIEW_REQUEST_MS = 6_000L
+        private const val MIN_DEFECT_CONFIDENCE = 0.45f
     }
 }
