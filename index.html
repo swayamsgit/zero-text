@@ -6,7 +6,12 @@
 <title>Zero-Text — a tutor with no text on it</title>
 <meta name="description" content="A phone app that watches you work and teaches while you do it. It marks the place on the work itself, speaks once, and asks instead of answering. No text on the screen.">
 <meta name="theme-color" content="#0B0D0E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<meta property="og:title" content="Zero-Text — a tutor with no text on it">
+<meta property="og:description" content="A phone app that watches you work and teaches while you do it. It marks the place on the work itself, speaks once, and asks instead of answering.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://swayamsgit.github.io/zero-text/img/hero.jpg">
 </head>
 <body>
 
@@ -30,12 +35,12 @@
       and draws the correction on the work itself.</p>
   </div>
   <div class="hero-foot">
-    <span>Coding</span><span>Circuits</span><span>Answer scripts</span><span>Wiring a plug</span>
+    <a href="#work">Coding</a><a href="#work">Circuits</a><a href="#work">Answer scripts</a><a href="#work">Wiring a plug</a>
     <span style="margin-left:auto">Free · no account</span>
   </div>
 </section>
 
-<section>
+<section id="intel">
   <div class="head"><span class="num">01</span><h2>The intelligence</h2></div>
   <ol class="behaviours">
     <li><span class="i">01</span><div><b>It sees the work, not a screenshot.</b>
@@ -57,7 +62,7 @@
   </ol>
 </section>
 
-<section>
+<section id="work">
   <div class="head"><span class="num">02</span><h2>What it is pointed at</h2>
     <p class="sub">One intelligence, applied to whatever is in front of you. The right way and the wrong way look almost the same to a beginner; that gap is the whole product.</p></div>
   <div class="work-grid">
@@ -122,12 +127,21 @@
       <b>Bracket</b><p>An L in the margin. Never on the work.</p></div>
     <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M6 10 L6 24 L44 24 L44 38" stroke="#F2F3F4" stroke-width="2" stroke-dasharray="5 6"/></svg></div>
       <b>Connector</b><p>A dashed line between two things that depend on each other, routed around the work, never across it.</p></div>
-    <div class="mark" style="display:flex;align-items:flex-end"><p class="mono" style="color:rgba(242,243,244,.4);font-size:10px;letter-spacing:.16em">Four at a time.<br>One saturated colour.<br>Nothing else.</p></div>
+    <div class="mark note"><p class="mono" style="color:rgba(242,243,244,.4);font-size:10px;letter-spacing:.16em">Four at a time.<br>One saturated colour.<br>Nothing else.</p></div>
+  </div>
+</section>
+
+<section class="notdo">
+  <div class="head"><span class="num">05</span><h2>What it does not do</h2></div>
+  <div class="notdo-grid">
+    <p>No labels. No buttons. No captions. No step counter. No onboarding.</p>
+    <p>It does not do the work for you. It does not type, wire or mark anything itself, and it does not write a word on your screen.</p>
+    <p class="big">It asks.<br>It does not answer.</p>
   </div>
 </section>
 
 <section>
-  <div class="head"><span class="num">05</span><h2>What it costs, what you need</h2></div>
+  <div class="head"><span class="num">06</span><h2>What it costs, what you need</h2></div>
   <div class="spec-wrap">
     <div class="figure">Free<small>Free tiers only · no card · no plan</small></div>
     <dl class="spec-rows" style="margin:0">
@@ -141,7 +155,8 @@
 </section>
 
 <section class="close">
-  <h2>It asks.<br>It does not answer.</h2>
+  <p class="mono" style="color:var(--or);margin:0 0 26px">Zero-Text</p>
+  <h2>A tutor<br>with no text<br>on it.</h2>
   <p>Zero-Text is a phone app that teaches by watching you work. It reads the state of the work, marks
     the place that is about to break, and asks you why. There is no text on the screen, ever.</p>
 </section>
