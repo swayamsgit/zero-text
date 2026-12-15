@@ -114,6 +114,8 @@ footer span{font-family:'Mono',monospace;font-size:10px;letter-spacing:.14em;tex
   .head .sub{display:none}
 }
 @media (max-width:560px){
+  .hero-arrow{display:none}
+  .kicker{font-size:10px;letter-spacing:.16em}
   .bar .mid{display:none}
   .spec-row{grid-template-columns:112px 1fr;gap:12px}
 }
