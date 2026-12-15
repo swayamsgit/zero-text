@@ -144,3 +144,12 @@ footer span{font-family:'Mono',monospace;font-size:10px;letter-spacing:.14em;tex
 .mark.note{grid-column:1/-1;display:block;border-top:1px solid var(--line);padding:18px 0 0}
 .mark.note p{max-width:none;font-family:'Mono',monospace;font-size:10px;letter-spacing:.16em;color:rgba(242,243,244,.4);line-height:1.9}
 @media (max-width:900px){.notdo-grid{grid-template-columns:1fr}.notdo-grid p.big{grid-column:1;grid-row:auto;justify-self:start;text-align:left;margin-top:10px}}
+
+/* range band */
+.range{padding:clamp(50px,8vh,90px) var(--pad);border-top:1px solid var(--line);margin-top:clamp(50px,8vh,90px)}
+.range-list{display:flex;flex-wrap:wrap;gap:10px 0;margin-top:26px;max-width:1240px}
+.range-list span{font-family:'Archivo',sans-serif;font-weight:900;font-size:clamp(22px,2.9vw,40px);
+  letter-spacing:-.03em;line-height:1.12;color:var(--paper)}
+.range-list span:not(:last-child)::after{content:"·";color:var(--or);margin:0 .45em 0 .3em;font-weight:400}
+.range-list .more{color:rgba(242,243,244,.42)}
+.range-list .more::after{content:none}
