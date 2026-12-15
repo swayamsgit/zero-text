@@ -274,3 +274,44 @@
     });
   }
 })();
+
+/* ---------- motion layer ---------- */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var targets = document.querySelectorAll('.sec, .card, .pillar, .stat, .tile, .lane, .desks, .dial, .race, .hud, .ratio, .tabs');
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, {rootMargin:'0px 0px -12% 0px', threshold:0.08});
+    [].forEach.call(targets, function(t){
+      if (!t.classList.contains('sec')) t.classList.add('reveal');
+      io.observe(t);
+    });
+    setTimeout(function(){
+      [].forEach.call(document.querySelectorAll('.reveal'), function(t){ t.classList.add('in'); });
+    }, 1600);
+  }
+  document.addEventListener('pointermove', function(e){
+    var el = e.target.closest && e.target.closest('.card, .tile, .btn');
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  }, {passive:true});
+  var vf = document.querySelector('.vf');
+  if (vf){
+    var ticking = false;
+    window.addEventListener('scroll', function(){
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function(){
+        var y = window.scrollY || 0;
+        vf.style.transform = 'translateY(' + Math.min(y * 0.06, 26) + 'px) scale(' + (1 + Math.min(y * 0.00006, 0.02)) + ')';
+        ticking = false;
+      });
+    }, {passive:true});
+  }
+})();
