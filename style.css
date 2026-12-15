@@ -122,3 +122,15 @@ footer span{font-family:'Mono',monospace;font-size:10px;letter-spacing:.14em;tex
 @media (prefers-reduced-motion:reduce){
   .draw path,.draw circle,.draw rect,.draw ellipse{stroke-dashoffset:0;transition:none}
 }
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:clamp(28px,4vh,44px) var(--pad) 0}
+.step{border-top:1px solid var(--line);padding:20px 26px 26px 0}
+.step .i{font-family:'Mono',monospace;font-size:10.5px;letter-spacing:.16em;color:var(--or)}
+.step p{margin:10px 0 0;font-size:15.5px;color:var(--dim);line-height:1.5}
+.step b{display:block;color:var(--paper);font-weight:600;margin-bottom:4px;font-size:16px}
+/* who */
+.who{padding:clamp(70px,12vh,140px) var(--pad);border-top:1px solid var(--line);margin-top:clamp(50px,8vh,90px)}
+.who h2{font-size:clamp(26px,3.9vw,54px);max-width:22ch;letter-spacing:-.025em;line-height:1.02;margin-top:22px}
+.who-sub{margin:26px 0 0;color:var(--dim);font-size:17px;max-width:44ch}
+@media (max-width:900px){.steps{grid-template-columns:1fr}.step{padding-right:0}.who h2{max-width:18ch}}
