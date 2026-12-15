@@ -593,8 +593,8 @@ h3{font-weight:300!important;letter-spacing:-.02em!important}
 .btn.ghost:hover{border-color:rgba(255,255,255,.5)!important;color:var(--ink)!important}
 .brand{font-weight:300!important;letter-spacing:.34em!important;font-size:13px!important}
 .brand .mark{filter:none!important}
-.nav{background:rgba(0,0,0,.7)!important;border-bottom:1px solid rgba(255,255,255,.07)!important;
-  backdrop-filter:blur(10px)!important}
+.nav{background:#000!important;border-bottom:1px solid rgba(255,255,255,.07)!important;
+  backdrop-filter:none!important}
 .nav-cta{border-radius:0!important}
 footer{background:none!important;border-top:1px solid var(--line)!important}
 .cy{color:var(--ink)!important}
