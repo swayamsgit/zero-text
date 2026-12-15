@@ -347,7 +347,7 @@
       if(cur){
         var tag=cur.querySelector('.tag'), n=cur.getAttribute('data-n')||pad(secs.indexOf(cur),2);
         var names={top:'HERO',shift:'THE SHIFT',teach:'HOW IT TEACHES',labs:'CLASSROOMS & LABS',silicon:'EDGE SILICON',vision:'VISION'};
-        var lab=names[cur.id]||(tag?tag.textContent:cur.id);
+        var lab=names[cur.id]||(tag&&tag.textContent.replace(/^[0-9]+\s*/,''))||'HERO';
         eSec.textContent=n+' / '+lab.replace(/\s+/g,' ').trim().toUpperCase();
       } else { eSec.textContent='00 / HERO'; }
     }
