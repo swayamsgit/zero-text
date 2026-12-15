@@ -467,3 +467,23 @@
     requestAnimationFrame(loop);
   })();
 })();
+
+/* ================= depth: elements travel in Z on scroll ================= */
+(function(){
+  var els=[].slice.call(document.querySelectorAll('.card,.pillar,.stat,.dial,.race,.hud,.panel,.col,.ratio'));
+  if(!els.length) return;
+  function paint(){
+    var vh=window.innerHeight;
+    els.forEach(function(el){
+      var r=el.getBoundingClientRect();
+      if(r.bottom<-200||r.top>vh+200) return;
+      var c=(r.top+r.height/2-vh/2)/vh;         /* -0.5 near top ... 0.5 near bottom */
+      var z=Math.max(-1,Math.min(1,c));
+      el.style.transform='perspective(1400px) translate3d(0,'+(z*14).toFixed(1)+'px,'+(z*-90).toFixed(1)+'px) rotateX('+(z*-3.2).toFixed(2)+'deg)';
+      el.style.transformOrigin='50% 50%';
+    });
+  }
+  var tick=false;
+  addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(function(){ paint(); tick=false; }); } },{passive:true});
+  addEventListener('resize',paint); paint();
+})();

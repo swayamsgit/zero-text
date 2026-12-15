@@ -696,3 +696,44 @@ footer{background:none!important;border-top:1px solid var(--line)!important}
   .word > i{transform:none!important}
 }
 h1.in .word > i,.sec-h.in .word > i,.closing.in .word > i,.reveal-words.in .word > i{transform:none}
+
+/* ================= SPATIAL SCENE (hero, built not licensed) ================= */
+.hero-visual{perspective:1500px}
+.vf{position:relative;overflow:hidden;background:#040406;aspect-ratio:4/3;
+  transform-style:preserve-3d}
+.scene{position:absolute;inset:0;transform-style:preserve-3d;
+  transform:translateZ(0) rotateX(calc(var(--my,0) * -6deg)) rotateY(calc(var(--mx,0) * 8deg))}
+.sc-glow{position:absolute;left:8%;top:-30%;width:70%;height:110%;
+  background:radial-gradient(60% 60% at 50% 40%,rgba(23,255,255,.16),rgba(23,255,255,.04) 45%,transparent 70%);
+  filter:blur(6px);animation:sc-breathe 7s ease-in-out infinite alternate}
+@keyframes sc-breathe{from{opacity:.65;transform:translate3d(-6px,4px,0) scale(1)}to{opacity:1;transform:translate3d(8px,-6px,0) scale(1.06)}}
+.sc-desk{position:absolute;inset:-6% -10% -18% -10%;
+  transform:rotateX(58deg) rotateZ(-14deg) translateZ(-60px);
+  transform-origin:50% 60%;background:#050507;
+  box-shadow:inset 0 0 120px rgba(0,0,0,.9);animation:sc-drift 16s ease-in-out infinite alternate}
+@keyframes sc-drift{from{transform:rotateX(58deg) rotateZ(-14deg) translateZ(-60px) translate3d(-8px,0,0)}
+  to{transform:rotateX(56deg) rotateZ(-12deg) translateZ(-46px) translate3d(10px,-8px,0)}}
+.sc-desk svg{width:100%;height:100%;display:block}
+.sc-tags{position:absolute;inset:0;transform:translateZ(70px);pointer-events:none}
+.sc-tag{position:absolute;display:inline-flex;align-items:center;gap:6px;
+  font-family:'Mono',monospace;font-size:9px;letter-spacing:.22em;color:rgba(255,255,255,.8);
+  padding:4px 7px;border:1px solid rgba(23,255,255,.4);background:rgba(0,0,0,.35)}
+.sc-tag i{width:4px;height:4px;background:var(--cy);display:block}
+.sc-tag.t1{left:16%;top:38%;animation:sc-float-a 9s ease-in-out infinite alternate}
+.sc-tag.t2{left:56%;top:22%;animation:sc-float-b 11s ease-in-out infinite alternate}
+.sc-tag.t3{left:44%;top:62%;animation:sc-float-a 13s ease-in-out infinite alternate-reverse}
+@keyframes sc-float-a{from{transform:translate3d(0,0,0)}to{transform:translate3d(10px,-12px,26px)}}
+@keyframes sc-float-b{from{transform:translate3d(0,0,0)}to{transform:translate3d(-14px,10px,34px)}}
+.sc-phone{position:absolute;right:6%;top:6%;width:74px;height:150px;transform:translateZ(110px) rotateY(-22deg) rotateX(8deg);
+  border:1px solid rgba(255,255,255,.35);background:linear-gradient(180deg,rgba(20,24,26,.9),rgba(4,6,8,.95));
+  box-shadow:0 30px 60px -30px #000;animation:sc-phone 12s ease-in-out infinite alternate}
+.sc-phone span{position:absolute;inset:5px;border:1px solid rgba(23,255,255,.35);
+  background:radial-gradient(60% 40% at 50% 30%,rgba(23,255,255,.18),transparent 70%)}
+@keyframes sc-phone{from{transform:translateZ(110px) rotateY(-24deg) rotateX(6deg) translateY(0)}
+  to{transform:translateZ(122px) rotateY(-18deg) rotateX(10deg) translateY(-8px)}}
+.vf .vf-hud,.vf .vf-cap,.vf .vf-cnr,.vf .vf-layer{transform:translateZ(40px)}
+.vf-img{display:none}
+
+/* page depth: cards come toward you and recede */
+.depth{transform-style:preserve-3d}
+.word > i{transform:translate3d(0,62%,0) rotate(1.2deg)}
