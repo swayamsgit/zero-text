@@ -139,7 +139,7 @@
       raf = false;
       var r = dsSec.getBoundingClientRect();
       var vh = window.innerHeight || 800;
-      var p = (vh - r.top) / (vh * 0.92);
+      var p = (vh * 0.72 - r.top) / (vh * 0.5);
       p = Math.max(0, Math.min(1, p));
       dsBar.style.opacity = String(Math.max(0, 1 - p * 1.25));
       dsBar.style.transform = 'translateY(' + (-p * 14) + 'px)';
