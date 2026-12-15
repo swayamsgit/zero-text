@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero-Text — a tutor with no text on it</title>
+<meta name="description" content="A phone app that watches you work and teaches while you do it. It marks the place on the work itself, speaks once, and asks instead of answering. No text on the screen.">
+<meta name="theme-color" content="#0B0D0E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="bar">
+  <span>Zero-Text</span>
+  <span class="mid">Socratic visual tutor</span>
+  <span>Android 8.0+</span>
+</div>
+
+<section class="hero">
+  <div class="hero-media"><img src="img/hero.jpg" alt="A hand writing on an exam answer sheet at a desk"></div>
+  <div class="ring" style="left:46%;top:50%;width:27%"></div>
+  <svg style="position:absolute;left:30%;top:63%;width:15%;height:auto;z-index:2" viewBox="0 0 200 90" fill="none">
+    <path d="M4 84 L96 46 L150 24" stroke="#FF5A1F" stroke-width="4" stroke-linecap="square"/>
+    <path d="M150 24 l-30 2 l6 26 z" fill="#FF5A1F"/>
+  </svg>
+  <div class="hero-copy">
+    <p class="kicker">A phone app · nothing written on the screen</p>
+    <h1>A tutor with no text on it.</h1>
+    <p class="deck">It watches you work. When you are about to go wrong it says so, before you ask,
+      and draws the correction on the work itself.</p>
+  </div>
+  <div class="hero-foot">
+    <span>Coding</span><span>Circuits</span><span>Answer scripts</span><span>Wiring a plug</span>
+    <span style="margin-left:auto">Free · no account</span>
+  </div>
+</section>
+
+<section>
+  <div class="head"><span class="num">01</span><h2>The intelligence</h2></div>
+  <ol class="behaviours">
+    <li><span class="i">01</span><div><b>It sees the work, not a screenshot.</b>
+      <p>It knows the difference between a step you took wrong and a step you have not taken yet.</p></div></li>
+    <li><span class="i">02</span><div><b>It is early.</b>
+      <p>It speaks before the mistake, not after it, which is the only moment a correction is worth anything.</p></div></li>
+    <li><span class="i">03</span><div><b>It is specific.</b>
+      <p>Not &ldquo;check your wiring&rdquo;: an arrow on the terminal you have not seated, a ring around the step you skipped.</p></div></li>
+    <li><span class="i">04</span><div><b>It keeps quiet.</b>
+      <p>Typing counts as thinking. Movement counts as working. It waits for the work to be still before it says a word.</p></div></li>
+    <li><span class="i">05</span><div><b>It speaks once.</b>
+      <p>Twelve seconds minimum between questions, and it does not make the same point twice.</p></div></li>
+    <li><span class="i">06</span><div><b>It asks. It does not answer.</b>
+      <p>You say what is wrong, because that is the only way you learn it.</p></div></li>
+    <li><span class="i">07</span><div><b>It never guesses.</b>
+      <p>If the work leaves the frame, the drawing stops and the orb goes dim.</p></div></li>
+    <li><span class="i">08</span><div><b>It talks in a sentence.</b>
+      <p>Not a paragraph. Your hands are full.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><span class="num">02</span><h2>What it is pointed at</h2>
+    <p class="sub">One intelligence, applied to whatever is in front of you. The right way and the wrong way look almost the same to a beginner; that gap is the whole product.</p></div>
+  <div class="work-grid">
+    <figure>
+      <div class="ph"><img src="img/bench.jpg" alt="People soldering at a long workbench">
+        <div class="ring" style="left:26%;top:40%;width:46%"></div>
+      </div>
+      <figcaption><b>Circuits</b>A breadboard, a diagram, a component about to go in the wrong way round. It holds the board and the diagram in the same head and stops you at the step.</figcaption>
+    </figure>
+    <figure>
+      <div class="ph"><img src="img/plug.jpg" alt="A hand holding a plug over a bench">
+        <svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 100 75" preserveAspectRatio="none" fill="none">
+          <path d="M18 62 L34 50 L44 44" stroke="#FF5A1F" stroke-width="1" stroke-linecap="square" vector-effect="non-scaling-stroke"/>
+          <path d="M44 44 l-5 .4 l1 4.4 z" fill="#FF5A1F"/>
+        </svg>
+      </div>
+      <figcaption><b>Wiring a plug</b>Hands, a tool, an order of steps. It has already been pointed at this: seat the terminal, strip the wire, tighten it down, in that order.</figcaption>
+    </figure>
+    <figure>
+      <div class="ph"><img src="img/script.jpg" alt="A hand writing in a notebook">
+        <div class="ring" style="left:34%;top:56%;width:40%"></div>
+      </div>
+      <figcaption><b>Answer scripts</b>A script read against the model answer the teacher supplied beforehand. It follows the working, so the marks account for the steps and not only the final line.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="head"><span class="num">03</span><h2>The marks</h2>
+    <p class="sub">The annotation language is the interface. No labels, no buttons, no captions, no step counter, no onboarding.</p></div>
+  <div class="mark-grid">
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M4 40 L34 12" stroke="#FF5A1F" stroke-width="3" stroke-linecap="square"/><path d="M34 12 l-13 2 l3 12 z" fill="#FF5A1F"/></svg></div>
+      <b>Arrow</b><p>A short line to the terminal or the step that is wrong.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><ellipse cx="27" cy="22" rx="23" ry="16" stroke="#FF5A1F" stroke-width="3"/></svg></div>
+      <b>Ring</b><p>A circle around the step you skipped.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><rect x="3" y="12" width="48" height="20" fill="#FF5A1F"/><rect x="9" y="20" width="20" height="4" fill="#0B0D0E"/><rect x="33" y="20" width="12" height="4" fill="#0B0D0E" opacity=".5"/></svg></div>
+      <b>Patch</b><p>A solid block on the one token it would change, replacement inside. One per screen, ever.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M2 8 L34 22" stroke="#F2F3F4" stroke-width="2" stroke-linecap="square"/><rect x="34" y="19" width="7" height="7" fill="#F2F3F4"/></svg></div>
+      <b>Pointer</b><p>A thin line from the nearest edge, ending in a small square head.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M3 26 L51 26" stroke="#F2F3F4" stroke-width="2"/></svg></div>
+      <b>Rule</b><p>A line under the statement being pointed at.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M8 6 L8 38 L44 38" stroke="#F2F3F4" stroke-width="2"/></svg></div>
+      <b>Bracket</b><p>An L in the margin. Never on the work.</p></div>
+    <div class="mark"><div class="g"><svg width="54" height="44" viewBox="0 0 54 44" fill="none"><path d="M6 10 L6 24 L44 24 L44 38" stroke="#F2F3F4" stroke-width="2" stroke-dasharray="5 6"/></svg></div>
+      <b>Connector</b><p>A dashed line between two things that depend on each other, routed around the work, never across it.</p></div>
+    <div class="mark" style="display:flex;align-items:flex-end"><p class="mono" style="color:rgba(242,243,244,.4);font-size:10px;letter-spacing:.16em">Four at a time.<br>One saturated colour.<br>Nothing else.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><span class="num">04</span><h2>What it costs, what you need</h2></div>
+  <div class="spec-wrap">
+    <div class="figure">Free<small>Free tiers only · no card · no plan</small></div>
+    <dl class="spec-rows" style="margin:0">
+      <div class="spec-row"><dt>Voice</dt><dd>An optional free key from Google AI Studio makes the voice live. Without one the phone&rsquo;s own speech engine asks the questions.</dd></div>
+      <div class="spec-row"><dt>Privacy</dt><dd>With a key, one frame a second leaves the phone. Without one, nothing does.</dd></div>
+      <div class="spec-row"><dt>Phone</dt><dd>Android 8.0 or newer, with a camera.</dd></div>
+      <div class="spec-row"><dt>App</dt><dd>The APK. No login, no account, nothing to set up.</dd></div>
+      <div class="spec-row"><dt>Setup</dt><dd>Prop the phone so it can see the work. Four corner brackets brighten when it has found the surface.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="close">
+  <h2>It asks.<br>It does not answer.</h2>
+  <p>Zero-Text is a phone app that teaches by watching you work. It reads the state of the work, marks
+    the place that is about to break, and asks you why. There is no text on the screen, ever.</p>
+</section>
+
+<footer>
+  <span>Zero-Text</span>
+  <span>Photographs: Alison Wood (CC BY), Hacker Dojo (CC BY-SA), Flickr contributors (CC BY)</span>
+  <span>Android 8.0+</span>
+</footer>
+
+</body>
+</html>
