@@ -487,3 +487,26 @@
   addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(function(){ paint(); tick=false; }); } },{passive:true});
   addEventListener('resize',paint); paint();
 })();
+
+/* ================= demo lightbox ================= */
+(function(){
+  var modal=document.getElementById('demoModal');
+  if(!modal) return;
+  var vid=document.getElementById('demoVideo');
+  var lastFocus=null;
+  function open(e){
+    if(e) e.preventDefault();
+    lastFocus=document.activeElement;
+    modal.hidden=false; document.body.classList.add('demo-open');
+    try{ vid.currentTime=0; var p=vid.play(); if(p&&p.catch) p.catch(function(){}); }catch(err){}
+    var c=modal.querySelector('.demo-close'); if(c&&c.focus) c.focus();
+  }
+  function close(){
+    modal.hidden=true; document.body.classList.remove('demo-open');
+    try{ vid.pause(); }catch(err){}
+    if(lastFocus&&lastFocus.focus) lastFocus.focus();
+  }
+  [].forEach.call(document.querySelectorAll('[data-demo]'),function(b){ b.addEventListener('click',open); });
+  modal.addEventListener('click',function(e){ if(e.target.hasAttribute('data-close')) close(); });
+  addEventListener('keydown',function(e){ if(e.key==='Escape'&&!modal.hidden) close(); });
+})();

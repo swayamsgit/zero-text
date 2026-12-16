@@ -737,3 +737,19 @@ h1.in .word > i,.sec-h.in .word > i,.closing.in .word > i,.reveal-words.in .word
 /* page depth: cards come toward you and recede */
 .depth{transform-style:preserve-3d}
 .word > i{transform:translate3d(0,62%,0) rotate(1.2deg)}
+
+/* ================= demo lightbox ================= */
+.demo-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:clamp(14px,4vw,48px)}
+.demo-modal[hidden]{display:none}
+.demo-backdrop{position:absolute;inset:0;background:rgba(4,4,6,.88);backdrop-filter:blur(18px)}
+.demo-frame{position:relative;width:min(1120px,100%);border-radius:20px;overflow:hidden;background:#05050A;
+  border:1px solid rgba(150,180,255,.28);
+  box-shadow:0 40px 120px -30px rgba(77,232,255,.45),0 0 0 1px rgba(255,255,255,.05) inset;
+  animation:demoIn .3s var(--ease)}
+@keyframes demoIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.demo-frame video{display:block;width:100%;height:auto;max-height:82vh;background:#000}
+.demo-close{position:absolute;top:10px;right:12px;z-index:2;width:34px;height:34px;border-radius:999px;
+  display:grid;place-items:center;background:rgba(8,8,12,.72);border:1px solid rgba(150,180,255,.3);
+  color:var(--ink);font-family:'Mono',monospace;font-size:16px;line-height:1;cursor:pointer;backdrop-filter:blur(8px)}
+.demo-close:hover{border-color:var(--cy);color:var(--cy)}
+body.demo-open{overflow:hidden}

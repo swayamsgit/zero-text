@@ -52,7 +52,7 @@
     <a href="#silicon">Edge Silicon</a>
     <a href="#vision">Vision</a>
   </nav>
-  <a class="nav-cta" href="#labs">Watch Zero-Text Teach</a>
+  <a class="nav-cta" href="#labs" data-demo>Watch Zero-Text Teach</a>
 </header>
 
 <main id="top">
@@ -63,7 +63,7 @@
     <h1>Textbooks Explain. Videos Demonstrate. Zero-Text Teaches With You.</h1>
     <h2 class="lede">Meet Zero-Text, the world's first spatial teacher. Prop your smartphone on any desk, workbench, or study table: it watches your hands at 60 FPS, speaks your mother tongue in real time, and guides every step with live AR overlays before you ever get stuck or make a mistake.</h2>
     <div class="hero-cta">
-      <a class="btn primary" href="#labs">See Zero-Text in a Live Lesson</a>
+      <a class="btn primary" href="#labs" data-demo>See Zero-Text in a Live Lesson</a>
       <a class="btn ghost" href="#teach">How It Works</a>
     </div>
     <div class="hero-get">
@@ -339,7 +339,7 @@
     <li><span class="n">04</span><p>Vulkan Spatial AR Overlay</p></li>
   </ol>
 
-  <p class="silicon-sub">Engineered for the iQOO 16 NPU with thermal-aware frame pacing (/sys/class/thermal/), Zero-Text runs cool and responsive across full 45-minute classroom periods without Wi-Fi, cloud latency, or student data ever leaving the device.</p>
+  <p class="silicon-sub">Runs on the phone&#39;s own NPU with thermal-aware frame pacing (/sys/class/thermal/), so Zero-Text stays cool and responsive across full 45-minute classroom periods without Wi-Fi, cloud latency, or student data ever leaving the device.</p>
 
   <div class="race" id="race">
     <div class="race-head">
@@ -368,7 +368,7 @@
 
   <div class="hud" id="hud">
     <div class="hud-head">
-      <p class="k">iQOO edge telemetry &middot; 45-minute classroom</p>
+      <p class="k">on-device telemetry &middot; 45-minute classroom</p>
       <button class="hud-btn" id="airBtn" aria-pressed="false">Airplane mode</button>
     </div>
     <div class="hud-grid">
@@ -450,6 +450,16 @@
 </script>
 
 
+<div class="demo-modal" id="demoModal" hidden>
+  <div class="demo-backdrop" data-close></div>
+  <div class="demo-frame" role="dialog" aria-modal="true" aria-label="Zero-Text demo">
+    <button class="demo-close" data-close aria-label="Close demo">&#215;</button>
+    <video id="demoVideo" playsinline controls preload="metadata" poster="img/hero.jpg">
+      <source src="img/demo.mp4" type="video/mp4">
+    </video>
+  </div>
+</div>
+
 <div class="orb" id="orb">
   <div class="orb-panel" id="orbPanel" hidden>
     <p class="orb-title">Ask in your language</p>
@@ -463,6 +473,6 @@
   </div>
   <button class="orb-btn" id="orbBtn" aria-label="Talk to Zero-Text" aria-expanded="false"><span class="orb-core"></span><span class="orb-ring"></span></button>
 </div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
